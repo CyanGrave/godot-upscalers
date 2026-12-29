@@ -41,6 +41,12 @@
 				Returns the brightness of black in HDR10, in nits.
 			</description>
 		</method>
+		<method name="get_hdr_scene_brightness" qualifiers="static">
+			<return type="float" />
+			<description>
+				Returns how much brighter 3D is with HDR output than without.
+			</description>
+		</method>
 		<method name="get_presented_frames" qualifiers="static">
 			<return type="int" />
 			<description>
@@ -79,6 +85,13 @@
 			<param index="0" name="nits" type="float" />
 			<description>
 				Sets the brightness of black in HDR10, in nits, for screens that swallow the darkest shades. Everything else is lifted a little less the brighter it is, and the peak stays the same. Paper white and peak are set with [method DisplayServer.window_set_hdr_output_reference_luminance] and [method DisplayServer.window_set_hdr_output_max_luminance].
+			</description>
+		</method>
+		<method name="set_hdr_scene_brightness" qualifiers="static">
+			<return type="void" />
+			<param index="0" name="factor" type="float" />
+			<description>
+				Sets how much brighter 3D is with HDR output than without, from [code]1.0[/code] to [code]10.0[/code]. Dark and middle shades get the whole factor, bright ones approach the peak without being cut off. 2D stays at paper white. It is meant for a peak well above paper white, and has no effect without HDR output or in the Mobile renderer.
 			</description>
 		</method>
 		<method name="set_low_latency" qualifiers="static">

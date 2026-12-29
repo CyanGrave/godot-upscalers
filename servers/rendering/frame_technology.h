@@ -139,6 +139,7 @@ private:
 	FrameGeneration frame_generation = FRAME_GENERATION_OFF;
 	bool show_only_generated = false;
 	float hdr_black_luminance = 0.0f;
+	float hdr_scene_brightness = 1.0f;
 
 	struct View {
 		RID viewport;
@@ -201,6 +202,8 @@ public:
 	static void set_views(const TypedArray<RID> &p_viewports, const TypedArray<Rect2> &p_parts);
 	// Nits of the darkest value in HDR10. Paper white and peak are in DisplayServer.
 	static void set_hdr_black_luminance(float p_nits) { singleton->hdr_black_luminance = CLAMP(p_nits, 0.0f, 10.0f); }
+	static void set_hdr_scene_brightness(float p_factor) { singleton->hdr_scene_brightness = CLAMP(p_factor, 1.0f, 10.0f); }
+	static float get_hdr_scene_brightness() { return singleton ? singleton->hdr_scene_brightness : 1.0f; }
 	static float get_hdr_black_luminance() { return singleton ? singleton->hdr_black_luminance : 0.0f; }
 	// All pictures shown so far, generated ones included.
 	static uint64_t get_presented_frames();

@@ -122,6 +122,9 @@ private:
 		float luminance_multiplier; //  4 - 96
 
 		float tonemapper_params[4]; //  16 - 112
+
+		float scene_brightness; //  4 - 116
+		float pad[3]; //  12 - 128
 	};
 
 	struct TonemapPushConstantMobile {
@@ -179,6 +182,7 @@ public:
 		float exposure = 1.0;
 		float white = 1.0;
 		float max_value = 1.0;
+		float scene_brightness = 1.0;
 
 		bool use_auto_exposure = false;
 		float auto_exposure_scale = 0.5;

@@ -84,6 +84,9 @@ layout(push_constant, std430) uniform Params {
 	float luminance_multiplier;
 
 	vec4 tonemapper_params;
+
+	float scene_brightness;
+	float pad[3];
 }
 params;
 
@@ -945,6 +948,19 @@ void main() {
 		}
 	} else if (bool(params.flags & FLAG_CONVERT_TO_SRGB)) {
 		color.rgb = linear_to_srgb(color.rgb);
+	}
+
+	// HDR output: a brighter 3D picture than in SDR, while 2D stays at paper white.
+	if (params.scene_brightness > 1.0) {
+		vec3 lifted = max(color.rgb, vec3(0.0)) * params.scene_brightness;
+		float brightest = max(lifted.r, max(lifted.g, lifted.b));
+		// Dark and middle shades get the whole factor, bright ones approach the maximum without being cut off.
+		vec3 part = lifted / params.output_max_value;
+		vec3 each_channel = lifted / pow(vec3(1.0) + part * part * part, vec3(1.0 / 3.0));
+		float brightest_part = brightest / params.output_max_value;
+		vec3 same_hue = lifted / pow(1.0 + brightest_part * brightest_part * brightest_part, 1.0 / 3.0);
+		// Colors stay strong, and only the very brightest ones turn a little white.
+		color.rgb = mix(each_channel, same_hue, 0.7);
 	}
 
 	// Debanding should be done at the end of tonemapping, but before writing to the LDR buffer.

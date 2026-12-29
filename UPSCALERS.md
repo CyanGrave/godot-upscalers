@@ -22,6 +22,7 @@ Godot 4.8 can show HDR, but only as 16 bit scRGB, which DLSS frame generation re
 - **Windows 10:** the normal Godot only finds out about HDR there with Direct3D 12. This fork asks DXGI itself, so it also works with Vulkan.
 - **Paper white and peak** in nits: `DisplayServer.window_set_hdr_output_reference_luminance` and `window_set_hdr_output_max_luminance`. -1 takes the values of Windows.
 - **Black** in nits: `FrameTechnology.set_hdr_black_luminance`, for screens that swallow the darkest shades.
+- **Brightness of 3D:** `FrameTechnology.set_hdr_scene_brightness`, a factor on top of the SDR look. Bright shades roll off towards the peak, 2D stays at paper white. Forward+ only.
 - **Test pictures for a calibration** need the whole range: set black to 0 and the maximum to 10000 while they are shown. A 2D colour of `nits / paper white` (linear) leaves the screen with that many nits.
 - **Filmic tonemapper:** in the normal Godot it ends at paper white. Here it looks the same as in SDR, and only highlights rise up to the peak. ACES still ends at paper white.
 - Frame generation gets the 3D picture in exactly the format of the window. Both use `shaders/hdr10_inc.glsl`, so they cannot differ.

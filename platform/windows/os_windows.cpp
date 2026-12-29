@@ -49,6 +49,7 @@
 #include "drivers/windows/net_socket_winsock.h"
 #include "drivers/windows/thread_windows.h"
 #include "main/main.h"
+#include "servers/rendering/frame_technology.h"
 #include "servers/rendering/rendering_server.h"
 #include "servers/text/text_server.h"
 
@@ -2384,6 +2385,9 @@ void OS_Windows::run() {
 	while (true) {
 		GodotProfileFrameMark;
 		GodotProfileZone("OS_Windows::run");
+		if (FrameTechnology::get_singleton()) {
+			FrameTechnology::get_singleton()->frame_begin(); // Reflex waits here, so input is as fresh as possible.
+		}
 		DisplayServer::get_singleton()->process_events(); // get rid of pending events
 		if (Main::iteration()) {
 			break;

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<class name="FrameTechnology" inherits="Object" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+	<brief_description>
+		DLSS, FSR, frame generation and Reflex, made for split screen.
+	</brief_description>
+	<description>
+		NVIDIA DLSS and AMD FSR are chosen for each viewport with [member Viewport.scaling_3d_mode] and [member Viewport.scaling_3d_scale]. Everything else is here. The methods are static, so C# reaches them without new bindings: [code]ClassDB.ClassCallStatic("FrameTechnology", "is_supported", 0)[/code].
+		The libraries of NVIDIA and AMD have to lie next to the executable. Only available with the Vulkan driver on Windows and the Forward+ renderer, and not in the editor itself.
+	</description>
+	<tutorials>
+	</tutorials>
+	<methods>
+		<method name="get_dlss_preset" qualifiers="static">
+			<return type="int" />
+			<description>
+				Returns the DLSS preset.
+			</description>
+		</method>
+		<method name="get_feature_info" qualifiers="static">
+			<return type="String" />
+			<param index="0" name="feature" type="int" enum="FrameTechnology.Feature" />
+			<description>
+				Returns the version of the feature, or the reason why it is not supported.
+			</description>
+		</method>
+		<method name="get_frame_generation" qualifiers="static">
+			<return type="int" enum="FrameTechnology.FrameGeneration" />
+			<description>
+				Returns the kind of frame generation that was chosen.
+			</description>
+		</method>
+		<method name="get_low_latency" qualifiers="static">
+			<return type="int" enum="FrameTechnology.LowLatency" />
+			<description>
+				Returns the Reflex mode that was chosen.
+			</description>
+		</method>
+		<method name="get_presented_frames" qualifiers="static">
+			<return type="int" />
+			<description>
+				Returns how many frames were shown so far, generated ones included.
+			</description>
+		</method>
+		<method name="get_show_only_generated" qualifiers="static">
+			<return type="bool" />
+			<description>
+				Returns whether only generated frames are shown.
+			</description>
+		</method>
+		<method name="is_supported" qualifiers="static">
+			<return type="bool" />
+			<param index="0" name="feature" type="int" enum="FrameTechnology.Feature" />
+			<description>
+				Returns whether the feature works on this computer.
+			</description>
+		</method>
+		<method name="set_dlss_preset" qualifiers="static">
+			<return type="void" />
+			<param index="0" name="preset" type="int" />
+			<description>
+				Sets the DLSS preset: 0 for the default of NVIDIA, 10 for J, 11 for K and so on.
+			</description>
+		</method>
+		<method name="set_frame_generation" qualifiers="static">
+			<return type="void" />
+			<param index="0" name="mode" type="int" enum="FrameTechnology.FrameGeneration" />
+			<description>
+				Shows a generated frame between two rendered ones. All viewports of [method set_views] have to use DLSS or the latest FSR. DLSS frame generation turns Reflex on, has no V-Sync, and pauses while the window is not focused.
+			</description>
+		</method>
+		<method name="set_low_latency" qualifiers="static">
+			<return type="void" />
+			<param index="0" name="mode" type="int" enum="FrameTechnology.LowLatency" />
+			<description>
+				Sets the mode of NVIDIA Reflex.
+			</description>
+		</method>
+		<method name="set_show_only_generated" qualifiers="static">
+			<return type="void" />
+			<param index="0" name="enabled" type="bool" />
+			<description>
+				If [code]true[/code], only generated frames are shown, for checking their quality. Set it before frame generation starts.
+			</description>
+		</method>
+		<method name="set_views" qualifiers="static">
+			<return type="void" />
+			<param index="0" name="viewports" type="RID[]" />
+			<param index="1" name="parts" type="Rect2[]" />
+			<description>
+				Tells frame generation which viewports (see [method Viewport.get_viewport_rid]) are on the screen, and which part of the main window each of them fills, from 0 to 1. Up to four. Pass empty arrays to pause it, for example in menus.
+			</description>
+		</method>
+	</methods>
+	<constants>
+		<constant name="FEATURE_DLSS" value="0" enum="Feature">
+			NVIDIA DLSS and DLAA.
+		</constant>
+		<constant name="FEATURE_DLSS_FRAME_GENERATION" value="1" enum="Feature">
+			NVIDIA DLSS frame generation.
+		</constant>
+		<constant name="FEATURE_REFLEX" value="2" enum="Feature">
+			NVIDIA Reflex.
+		</constant>
+		<constant name="FEATURE_FSR" value="3" enum="Feature">
+			AMD FSR 3.1 or 4.
+		</constant>
+		<constant name="FEATURE_FSR_FRAME_GENERATION" value="4" enum="Feature">
+			AMD FSR frame generation.
+		</constant>
+		<constant name="FEATURE_MAX" value="5" enum="Feature">
+			Represents the size of the [enum Feature] enum.
+		</constant>
+		<constant name="FRAME_GENERATION_OFF" value="0" enum="FrameGeneration">
+			No generated frames.
+		</constant>
+		<constant name="FRAME_GENERATION_DLSS" value="1" enum="FrameGeneration">
+			Frames generated by DLSS.
+		</constant>
+		<constant name="FRAME_GENERATION_FSR" value="2" enum="FrameGeneration">
+			Frames generated by FSR.
+		</constant>
+		<constant name="LOW_LATENCY_OFF" value="0" enum="LowLatency">
+			Reflex is off.
+		</constant>
+		<constant name="LOW_LATENCY_ON" value="1" enum="LowLatency">
+			Reflex is on.
+		</constant>
+		<constant name="LOW_LATENCY_BOOST" value="2" enum="LowLatency">
+			Reflex is on and keeps the clock speed of the GPU high.
+		</constant>
+	</constants>
+</class>

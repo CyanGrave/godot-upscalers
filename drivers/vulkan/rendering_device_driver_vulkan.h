@@ -295,6 +295,17 @@ public:
 	VkSampleCountFlagBits _ensure_supported_sample_count(TextureSamples p_requested_sample_count);
 
 public:
+	// For libraries that work on the Vulkan objects themselves.
+	struct NativeTexture {
+		VkImage image = VK_NULL_HANDLE;
+		VkImageView view = VK_NULL_HANDLE;
+		VkFormat view_format = VK_FORMAT_UNDEFINED;
+		VkImageCreateInfo create_info = {};
+	};
+	NativeTexture texture_get_native(TextureID p_texture) const;
+	VkCommandBuffer command_buffer_get_native(CommandBufferID p_command_buffer) const;
+	VkResult queue_submit_native(uint32_t p_queue_family, uint32_t p_submit_count, const VkSubmitInfo *p_submits, VkFence p_fence);
+
 	virtual TextureID texture_create(const TextureFormat &p_format, const TextureView &p_view) override final;
 	virtual TextureSamples texture_get_nearest_supported_samples(const TextureFormat &p_format) override final;
 	virtual TextureID texture_create_from_extension(uint64_t p_native_texture, TextureType p_type, DataFormat p_format, uint32_t p_array_layers, bool p_depth_stencil, uint32_t p_mipmaps) override final;

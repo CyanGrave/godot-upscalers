@@ -128,7 +128,14 @@ protected:
 	virtual bool _use_validation_layers() const;
 	virtual Error _create_vulkan_instance(const VkInstanceCreateInfo *p_create_info, VkInstance *r_instance);
 
+#if defined(WINDOWS_ENABLED) && defined(USE_VOLK)
+	class FrameTechnologyVulkan *frame_technology = nullptr; // DLSS, FSR and frame generation.
+#endif
+
 public:
+#if defined(WINDOWS_ENABLED) && defined(USE_VOLK)
+	class FrameTechnologyVulkan *frame_technology_get() const { return frame_technology; }
+#endif
 	virtual Error initialize() override;
 	virtual const Device &device_get(uint32_t p_device_index) const override;
 	virtual uint32_t device_get_count() const override;

@@ -37,6 +37,7 @@
 #include "core/os/os.h"
 #include "core/profiling/profiling.h"
 #include "servers/display/display_server.h"
+#include "servers/rendering/frame_technology.h"
 #include "servers/rendering/renderer_canvas_cull.h"
 #include "servers/rendering/renderer_compositor.h"
 #include "servers/rendering/renderer_scene_occlusion_cull.h"
@@ -159,13 +160,27 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 				WARN_PRINT_ONCE("MetalFX and FSR upscaling are not supported in the Compatibility renderer. Falling back to bilinear scaling.");
 			}
 
-			if ((scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR || scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR2 || scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL) && OS::get_singleton()->get_current_rendering_method() == "mobile") {
+			if ((scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR || scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR2 || scaling_type == RSE::VIEWPORT_SCALING_3D_TYPE_TEMPORAL) && OS::get_singleton()->get_current_rendering_method() == "mobile") {
 				scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_BILINEAR;
 				scaling_type = RSE::scaling_3d_mode_type(scaling_3d_mode);
 				WARN_PRINT_ONCE("MetalFX temporal and FSR upscaling are not supported in the Mobile renderer. Falling back to bilinear scaling.");
 			}
 
 			RenderingServerEnums::ViewportMSAA msaa_3d = p_viewport->msaa_3d;
+
+			const FrameTechnology *frame_technology = FrameTechnology::get_singleton();
+			if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_DLSS && !(frame_technology && frame_technology->is_supported(FrameTechnology::FEATURE_DLSS))) {
+				scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_FSR_LATEST;
+				WARN_PRINT_ONCE("DLSS is not supported here. Falling back to FSR.");
+			}
+			if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR_LATEST && !(frame_technology && frame_technology->is_supported(FrameTechnology::FEATURE_FSR))) {
+				scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_FSR2;
+				WARN_PRINT_ONCE("The latest FSR is not supported here. Falling back to FSR 2.");
+			}
+			if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_DLSS || scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR_LATEST) {
+				// Both need depth and motion of single pixels and smooth the edges themselves.
+				msaa_3d = RSE::VIEWPORT_MSAA_DISABLED;
+			}
 
 #ifdef RD_ENABLED
 			if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL && !RD::get_singleton()->has_feature(RD::SUPPORTS_METALFX_TEMPORAL)) {
@@ -253,6 +268,8 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 				case RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL:
 				case RSE::VIEWPORT_SCALING_3D_MODE_FSR:
 				case RSE::VIEWPORT_SCALING_3D_MODE_FSR2:
+				case RSE::VIEWPORT_SCALING_3D_MODE_DLSS:
+				case RSE::VIEWPORT_SCALING_3D_MODE_FSR_LATEST:
 					target_width = p_viewport->size.width;
 					target_height = p_viewport->size.height;
 					render_width = MAX(target_width * scaling_3d_scale, 1.0); // target_width / (target_width * scaling)
@@ -338,6 +355,15 @@ void RendererViewport::_draw_3d(Viewport *p_viewport) {
 #endif // _3D_DISABLED
 }
 
+Size2i RendererViewport::_get_main_window_size() const {
+	for (const Viewport *viewport : sorted_active_viewports) {
+		if (viewport->viewport_to_screen == DisplayServerEnums::MAIN_WINDOW_ID) {
+			return viewport->size;
+		}
+	}
+	return Size2i();
+}
+
 void RendererViewport::_draw_viewport(Viewport *p_viewport) {
 	if (p_viewport->measure_render_time) {
 		String rt_id = "vp_begin_" + itos(p_viewport->self.get_id());
@@ -418,6 +444,11 @@ void RendererViewport::_draw_viewport(Viewport *p_viewport) {
 			RSG::texture_storage->render_target_do_clear_request(p_viewport->render_target);
 		}
 		_draw_3d(p_viewport);
+#ifdef RD_ENABLED
+		if (FrameTechnology::get_singleton() && RD::get_singleton()) {
+			FrameTechnology::get_singleton()->view_drawn(p_viewport->self, p_viewport->render_target, _get_main_window_size());
+		}
+#endif
 	}
 
 	if (can_draw_2d) {
@@ -1005,6 +1036,11 @@ void RendererViewport::draw_viewports(bool p_swap_buffers) {
 
 	GodotProfileZoneGrouped(_profile_zone, "rasterizer->blit_render_targets_to_screen");
 	if (p_swap_buffers && !blit_to_screen_list.is_empty()) {
+#ifdef RD_ENABLED
+		if (FrameTechnology::get_singleton() && RD::get_singleton()) {
+			FrameTechnology::get_singleton()->frame_drawn(_get_main_window_size());
+		}
+#endif
 		for (const KeyValue<int, Vector<RenderingServerTypes::BlitToScreen>> &E : blit_to_screen_list) {
 			RSG::rasterizer->blit_render_targets_to_screen(E.key, E.value.ptr(), E.value.size());
 		}
@@ -1058,6 +1094,10 @@ void RendererViewport::viewport_set_scaling_3d_mode(RID p_viewport, RSE::Viewpor
 		}
 		if (p_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR2) {
 			WARN_PRINT_ONCE_ED("FSR2 3D scaling is only available when using the Forward+ renderer.");
+			return;
+		}
+		if (p_mode == RSE::VIEWPORT_SCALING_3D_MODE_DLSS || p_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR_LATEST) {
+			WARN_PRINT_ONCE_ED("DLSS and the latest FSR are only available when using the Forward+ renderer.");
 			return;
 		}
 		if (p_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL) {

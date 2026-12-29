@@ -77,6 +77,7 @@
 #include "servers/display/display_server.h"
 #include "servers/movie_writer/movie_writer.h"
 #include "servers/register_server_types.h"
+#include "servers/rendering/frame_technology.h"
 #include "servers/rendering/rendering_device.h"
 #include "servers/rendering/rendering_server.h"
 #include "servers/rendering/rendering_server_default.h"
@@ -358,6 +359,9 @@ void finalize_display() {
 		rendering_server->finish();
 	}
 	memdelete(rendering_server);
+	if (FrameTechnology::get_singleton()) {
+		memdelete(FrameTechnology::get_singleton()); // The window needs it to the end.
+	}
 	rendering_server = nullptr;
 	memdelete(display_server);
 	display_server = nullptr;
@@ -878,6 +882,9 @@ void Main::test_cleanup() {
 		rendering_server->global_shader_parameters_clear();
 		rendering_server->finish();
 		memdelete(rendering_server);
+		if (FrameTechnology::get_singleton()) {
+			memdelete(FrameTechnology::get_singleton()); // The window needs it to the end.
+		}
 	}
 	if (message_queue) {
 		message_queue->flush();
@@ -5121,6 +5128,9 @@ bool Main::iteration() {
 
 	GodotProfileZoneGrouped(_profile_zone, "RenderingServer::sync");
 	RenderingServer::get_singleton()->sync(); //sync if still drawing from previous frames.
+	if (FrameTechnology::get_singleton()) {
+		FrameTechnology::get_singleton()->simulation_end();
+	}
 
 	GodotProfileZoneGrouped(_profile_zone, "RenderingServer::draw");
 #ifdef RD_ENABLED

@@ -32,6 +32,7 @@
 
 #include "rendering_context_driver_vulkan.h"
 
+#include "drivers/vulkan/frame_technology_vulkan.h"
 #include "core/config/engine.h"
 #include "core/config/project_settings.h"
 #include "core/version.h"
@@ -394,6 +395,13 @@ RenderingContextDriverVulkan::~RenderingContextDriverVulkan() {
 	if (instance != VK_NULL_HANDLE) {
 		vkDestroyInstance(instance, get_allocation_callbacks(VK_OBJECT_TYPE_INSTANCE));
 	}
+
+#ifdef FRAME_TECHNOLOGY_ENABLED
+	if (frame_technology) {
+		memdelete(frame_technology);
+		frame_technology = nullptr;
+	}
+#endif
 }
 
 Error RenderingContextDriverVulkan::_initialize_vulkan_version() {
@@ -906,8 +914,18 @@ Error RenderingContextDriverVulkan::initialize() {
 	Error err;
 
 #ifdef USE_VOLK
-	if (volkInitialize() != VK_SUCCESS) {
-		return FAILED;
+#ifdef FRAME_TECHNOLOGY_ENABLED
+	if (VulkanHooks::get_singleton() == nullptr) {
+		frame_technology = memnew(FrameTechnologyVulkan);
+	}
+	if (frame_technology && frame_technology->get_instance_proc_addr()) {
+		volkInitializeCustom(frame_technology->get_instance_proc_addr());
+	} else
+#endif
+	{
+		if (volkInitialize() != VK_SUCCESS) {
+			return FAILED;
+		}
 	}
 #endif
 

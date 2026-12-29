@@ -746,6 +746,8 @@ void RendererSceneRenderRD::_render_buffers_post_process_and_tonemap(const Rende
 			tonemap.exposure = environment_get_exposure(p_render_data->environment);
 			tonemap.max_value = max_value;
 			tonemap.scene_brightness = max_value > 1.0f ? FrameTechnology::get_hdr_scene_brightness() : 1.0f;
+			tonemap.scene_contrast = FrameTechnology::get_hdr_scene_contrast();
+			tonemap.scene_saturation = FrameTechnology::get_hdr_scene_saturation();
 		}
 
 		tonemap.use_color_correction = false;

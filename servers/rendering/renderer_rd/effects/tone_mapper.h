@@ -124,7 +124,9 @@ private:
 		float tonemapper_params[4]; //  16 - 112
 
 		float scene_brightness; //  4 - 116
-		float pad[3]; //  12 - 128
+		float scene_contrast; //  4 - 120
+		float scene_saturation; //  4 - 124
+		float pad; //  4 - 128
 	};
 
 	struct TonemapPushConstantMobile {
@@ -183,6 +185,8 @@ public:
 		float white = 1.0;
 		float max_value = 1.0;
 		float scene_brightness = 1.0;
+		float scene_contrast = 1.0;
+		float scene_saturation = 1.0;
 
 		bool use_auto_exposure = false;
 		float auto_exposure_scale = 0.5;

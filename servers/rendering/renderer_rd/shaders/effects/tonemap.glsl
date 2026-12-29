@@ -86,7 +86,9 @@ layout(push_constant, std430) uniform Params {
 	vec4 tonemapper_params;
 
 	float scene_brightness;
-	float pad[3];
+	float scene_contrast;
+	float scene_saturation;
+	float pad;
 }
 params;
 
@@ -952,15 +954,24 @@ void main() {
 
 	// HDR output: a brighter 3D picture than in SDR, while 2D stays at paper white.
 	if (params.scene_brightness > 1.0) {
-		vec3 lifted = max(color.rgb, vec3(0.0)) * params.scene_brightness;
-		float brightest = max(lifted.r, max(lifted.g, lifted.b));
-		// Dark and middle shades get the whole factor, bright ones approach the maximum without being cut off.
-		vec3 part = lifted / params.output_max_value;
-		vec3 each_channel = lifted / pow(vec3(1.0) + part * part * part, vec3(1.0 / 3.0));
-		float brightest_part = brightest / params.output_max_value;
-		vec3 same_hue = lifted / pow(1.0 + brightest_part * brightest_part * brightest_part, 1.0 / 3.0);
-		// Colors stay strong, and only the very brightest ones turn a little white.
-		color.rgb = mix(each_channel, same_hue, 0.7);
+		vec3 lifted = max(color.rgb, vec3(0.0));
+		// Contrast around a middle shade. It changes the brightness only, so hues stay as they are.
+		float luminance = dot(lifted, vec3(0.2126, 0.7152, 0.0722));
+		float contrast = pow(max(luminance, 0.0001) * 4.0, params.scene_contrast - 1.0) * params.scene_brightness;
+		lifted *= contrast;
+		// Strong colors may leave Rec. 709, that is what negative values mean. HDR10 can show them.
+		luminance *= contrast;
+		// Mostly for ordinary colors: white stays white, and pure colors keep their shades.
+		float purity = 1.0 - min(lifted.r, min(lifted.g, lifted.b)) / max(max(lifted.r, max(lifted.g, lifted.b)), 0.0001);
+		float saturation = mix(1.0, params.scene_saturation, clamp(4.0 * purity * (1.0 - purity), 0.0, 1.0));
+		lifted = max(mix(vec3(luminance), lifted, saturation), vec3(-0.25 * luminance));
+		// Nearly straight, so the contrast stays, and only the brightest shades bend towards the maximum.
+		vec3 part = pow(abs(lifted) / params.output_max_value, vec3(6.0));
+		vec3 each_channel = lifted / pow(1.0 + part, vec3(1.0 / 6.0));
+		vec3 same_hue = lifted / pow(1.0 + max(part.r, max(part.g, part.b)), 1.0 / 6.0);
+		// Light far above the maximum turns white, as in SDR.
+		float brightest = max(lifted.r, max(lifted.g, lifted.b)) / params.output_max_value;
+		color.rgb = mix(each_channel, same_hue, 0.8 * (1.0 - smoothstep(0.8, 1.8, brightest)));
 	}
 
 	// Debanding should be done at the end of tonemapping, but before writing to the LDR buffer.

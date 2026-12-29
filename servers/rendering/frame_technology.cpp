@@ -84,6 +84,10 @@ void FrameTechnology::_bind_methods() {
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_hdr_black_luminance"), &FrameTechnology::get_hdr_black_luminance);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_hdr_scene_brightness", "factor"), &FrameTechnology::set_hdr_scene_brightness);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_hdr_scene_brightness"), &FrameTechnology::get_hdr_scene_brightness);
+	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_hdr_scene_contrast", "exponent"), &FrameTechnology::set_hdr_scene_contrast);
+	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_hdr_scene_contrast"), &FrameTechnology::get_hdr_scene_contrast);
+	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_hdr_scene_saturation", "factor"), &FrameTechnology::set_hdr_scene_saturation);
+	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_hdr_scene_saturation"), &FrameTechnology::get_hdr_scene_saturation);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_presented_frames"), &FrameTechnology::get_presented_frames);
 
 	BIND_ENUM_CONSTANT(FEATURE_DLSS);

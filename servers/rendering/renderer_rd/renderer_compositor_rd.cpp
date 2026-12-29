@@ -114,6 +114,7 @@ void RendererCompositorRD::blit_render_targets_to_screen(DisplayServerEnums::Win
 		blit.push_constant.target_color_space = color_space;
 		blit.push_constant.reference_multiplier = reference_multiplier;
 		blit.push_constant.output_max_value = output_max_value;
+		blit.push_constant.black_luminance = FrameTechnology::get_hdr_black_luminance();
 
 		RD::get_singleton()->draw_list_set_push_constant(draw_list, &blit.push_constant, sizeof(BlitPushConstant));
 		RD::get_singleton()->draw_list_draw(draw_list, true);
@@ -212,6 +213,8 @@ float RendererCompositorRD::_compute_reference_multiplier(RD::ColorSpace p_color
 	switch (p_color_space) {
 		case RD::COLOR_SPACE_REC709_LINEAR:
 			return p_reference_luminance / p_linear_luminance_scale;
+		case RD::COLOR_SPACE_REC2020_PQ:
+			return p_reference_luminance; // PQ is absolute, in nits.
 		default:
 			return 1.0f;
 	}
@@ -265,7 +268,9 @@ void RendererCompositorRD::set_boot_image_with_stretch(const Ref<Image> &p_image
 	const float reference_multiplier = _compute_reference_multiplier(color_space, reference_luminance, linear_luminance_scale);
 
 	Color clear_color = p_color;
-	if (color_space != RD::COLOR_SPACE_REC709_NONLINEAR_SRGB) {
+	if (color_space == RD::COLOR_SPACE_REC2020_PQ) {
+		clear_color = Color(0, 0, 0); // The splash is only drawn before a game can ask for HDR10.
+	} else if (color_space != RD::COLOR_SPACE_REC709_NONLINEAR_SRGB) {
 		// draw_list_begin_for_screen requires linear-encoded Color when using an HDR buffer.
 		clear_color = p_color.srgb_to_linear();
 
@@ -304,6 +309,7 @@ void RendererCompositorRD::set_boot_image_with_stretch(const Ref<Image> &p_image
 	blit.push_constant.target_color_space = color_space;
 	blit.push_constant.reference_multiplier = reference_multiplier;
 	blit.push_constant.output_max_value = output_max_value;
+	blit.push_constant.black_luminance = FrameTechnology::get_hdr_black_luminance();
 
 	RD::get_singleton()->draw_list_set_push_constant(draw_list, &blit.push_constant, sizeof(BlitPushConstant));
 	RD::get_singleton()->draw_list_draw(draw_list, true);

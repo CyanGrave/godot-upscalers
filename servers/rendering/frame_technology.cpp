@@ -6,10 +6,12 @@
 
 #include "frame_technology.h"
 
+#include "servers/rendering/renderer_rd/shaders/effects/frame_scene.glsl.gen.h"
 #include "servers/rendering/renderer_rd/shaders/effects/frame_views.glsl.gen.h"
 #include "servers/rendering/renderer_rd/storage_rd/material_storage.h"
 #include "servers/rendering/renderer_rd/storage_rd/texture_storage.h"
 #include "servers/rendering/renderer_rd/uniform_set_cache_rd.h"
+#include "servers/rendering/rendering_context_driver.h"
 #include "servers/rendering/rendering_device.h"
 
 FrameTechnology *FrameTechnology::singleton = nullptr;
@@ -39,6 +41,33 @@ struct FrameTechnology::Merger {
 	}
 };
 
+struct FrameTechnology::SceneEncoder {
+	struct PushConstant {
+		int32_t position[2];
+		int32_t size[2];
+		float paper_white_nits;
+		float max_value;
+		float black_nits;
+		uint32_t source_is_srgb;
+	};
+
+	FrameSceneShaderRD shader;
+	RID version;
+	RID pipeline;
+
+	SceneEncoder() {
+		Vector<String> modes;
+		modes.push_back("");
+		shader.initialize(modes);
+		version = shader.version_create();
+		pipeline = RD::get_singleton()->compute_pipeline_create(shader.version_get_shader(version, 0));
+	}
+
+	~SceneEncoder() {
+		shader.version_free(version);
+	}
+};
+
 void FrameTechnology::_bind_methods() {
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("is_supported", "feature"), &FrameTechnology::is_supported);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_feature_info", "feature"), &FrameTechnology::get_feature_info);
@@ -51,6 +80,8 @@ void FrameTechnology::_bind_methods() {
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_show_only_generated", "enabled"), &FrameTechnology::set_show_only_generated);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_show_only_generated"), &FrameTechnology::get_show_only_generated);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_views", "viewports", "parts"), &FrameTechnology::set_views);
+	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_hdr_black_luminance", "nits"), &FrameTechnology::set_hdr_black_luminance);
+	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_hdr_black_luminance"), &FrameTechnology::get_hdr_black_luminance);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_presented_frames"), &FrameTechnology::get_presented_frames);
 
 	BIND_ENUM_CONSTANT(FEATURE_DLSS);
@@ -209,20 +240,23 @@ void FrameTechnology::view_drawn(RID p_viewport, RID p_render_target, const Size
 	const RID picture = RendererRD::TextureStorage::get_singleton()->render_target_get_rd_texture(p_render_target);
 	ERR_FAIL_COND(picture.is_null());
 	const RD::TextureFormat format = rd->texture_get_format(picture);
+	// It has to look exactly like the window, so in HDR10 it cannot simply be copied.
+	const bool hdr10 = rd->screen_get_color_space(DisplayServerEnums::MAIN_WINDOW_ID) == RD::COLOR_SPACE_REC2020_PQ;
+	const RD::DataFormat wanted_format = hdr10 ? RD::DATA_FORMAT_A2B10G10R10_UNORM_PACK32 : format.format;
 
-	if (scene_texture.is_null() || scene_size != p_window_size || scene_format != (int)format.format) {
+	if (scene_texture.is_null() || scene_size != p_window_size || scene_format != (int)wanted_format) {
 		if (scene_texture.is_valid()) {
 			rd->free_rid(scene_texture);
 		}
 		RD::TextureFormat scene;
-		scene.format = format.format;
+		scene.format = wanted_format;
 		scene.width = p_window_size.width;
 		scene.height = p_window_size.height;
-		scene.usage_bits = RD::TEXTURE_USAGE_SAMPLING_BIT | RD::TEXTURE_USAGE_CAN_COPY_TO_BIT | RD::TEXTURE_USAGE_CAN_COPY_FROM_BIT;
+		scene.usage_bits = RD::TEXTURE_USAGE_SAMPLING_BIT | RD::TEXTURE_USAGE_CAN_COPY_TO_BIT | RD::TEXTURE_USAGE_CAN_COPY_FROM_BIT | (hdr10 ? RD::TEXTURE_USAGE_STORAGE_BIT : 0);
 		scene_texture = rd->texture_create(scene, RD::TextureView());
 		rd->set_resource_name(scene_texture, "Window without 2D");
 		scene_size = p_window_size;
-		scene_format = format.format;
+		scene_format = wanted_format;
 		rd->texture_clear(scene_texture, Color(0, 0, 0, 1), 0, 1, 0, 1);
 	}
 
@@ -235,7 +269,32 @@ void FrameTechnology::view_drawn(RID p_viewport, RID p_render_target, const Size
 	if (!view.rect.has_area()) {
 		return;
 	}
-	rd->texture_copy(picture, scene_texture, Vector3(), Vector3(view.rect.position.x, view.rect.position.y, 0), Vector3(view.rect.size.x, view.rect.size.y, 1), 0, 0, 0, 0);
+	if (hdr10) {
+		if (!scene_encoder) {
+			scene_encoder = memnew(SceneEncoder);
+		}
+		const RenderingContextDriver *context = rd->get_context_driver();
+		const SceneEncoder::PushConstant push_constant = {
+			{ view.rect.position.x, view.rect.position.y },
+			{ view.rect.size.x, view.rect.size.y },
+			context->window_get_hdr_output_reference_luminance(DisplayServerEnums::MAIN_WINDOW_ID),
+			context->window_get_output_max_linear_value(DisplayServerEnums::MAIN_WINDOW_ID),
+			hdr_black_luminance,
+			RendererRD::TextureStorage::get_singleton()->render_target_is_using_hdr(p_render_target) ? 0u : 1u,
+		};
+		const RID shader = scene_encoder->shader.version_get_shader(scene_encoder->version, 0);
+		const RID sampler = RendererRD::MaterialStorage::get_singleton()->sampler_rd_get_default(RSE::CANVAS_ITEM_TEXTURE_FILTER_NEAREST, RSE::CANVAS_ITEM_TEXTURE_REPEAT_DISABLED);
+		UniformSetCacheRD *uniform_sets = UniformSetCacheRD::get_singleton();
+		RD::ComputeListID compute_list = rd->compute_list_begin();
+		rd->compute_list_bind_compute_pipeline(compute_list, scene_encoder->pipeline);
+		rd->compute_list_bind_uniform_set(compute_list, uniform_sets->get_cache(shader, 0, RD::Uniform(RD::UNIFORM_TYPE_SAMPLER_WITH_TEXTURE, 0, Vector<RID>({ sampler, picture }))), 0);
+		rd->compute_list_bind_uniform_set(compute_list, uniform_sets->get_cache(shader, 1, RD::Uniform(RD::UNIFORM_TYPE_IMAGE, 0, scene_texture)), 1);
+		rd->compute_list_set_push_constant(compute_list, &push_constant, sizeof(push_constant));
+		rd->compute_list_dispatch_threads(compute_list, view.rect.size.x, view.rect.size.y, 1);
+		rd->compute_list_end();
+	} else {
+		rd->texture_copy(picture, scene_texture, Vector3(), Vector3(view.rect.position.x, view.rect.position.y, 0), Vector3(view.rect.size.x, view.rect.size.y, 1), 0, 0, 0, 0);
+	}
 	drawn.push_back(view);
 }
 
@@ -365,6 +424,10 @@ void FrameTechnology::free_resources() {
 	if (merger) {
 		memdelete(merger);
 		merger = nullptr;
+	}
+	if (scene_encoder) {
+		memdelete(scene_encoder);
+		scene_encoder = nullptr;
 	}
 }
 

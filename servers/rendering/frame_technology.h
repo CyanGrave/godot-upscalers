@@ -138,6 +138,7 @@ private:
 	LowLatency low_latency = LOW_LATENCY_OFF;
 	FrameGeneration frame_generation = FRAME_GENERATION_OFF;
 	bool show_only_generated = false;
+	float hdr_black_luminance = 0.0f;
 
 	struct View {
 		RID viewport;
@@ -163,6 +164,8 @@ private:
 	Size2i merged_size;
 	struct Merger;
 	Merger *merger = nullptr;
+	struct SceneEncoder;
+	SceneEncoder *scene_encoder = nullptr;
 
 	void _merge_views(const Size2i &p_window_size);
 	static void _generate_callback(RenderingDeviceDriver *p_driver, RDD::CommandBufferID p_command_buffer, void *p_userdata);
@@ -196,6 +199,9 @@ public:
 	// Which viewports are on the screen, and which part of the window (0 to 1) each of them fills. Up to four.
 	// No views, for example in menus: no generated pictures.
 	static void set_views(const TypedArray<RID> &p_viewports, const TypedArray<Rect2> &p_parts);
+	// Nits of the darkest value in HDR10. Paper white and peak are in DisplayServer.
+	static void set_hdr_black_luminance(float p_nits) { singleton->hdr_black_luminance = CLAMP(p_nits, 0.0f, 10.0f); }
+	static float get_hdr_black_luminance() { return singleton ? singleton->hdr_black_luminance : 0.0f; }
 	// All pictures shown so far, generated ones included.
 	static uint64_t get_presented_frames();
 

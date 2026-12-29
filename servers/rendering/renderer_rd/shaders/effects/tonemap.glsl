@@ -111,7 +111,11 @@ vec3 tonemap_filmic(vec3 color) {
 
 	vec3 color_tonemapped = ((color * (A * color + C * B) + D * E) / (color * (A * color + B) + D * F)) - E / F;
 
-	return color_tonemapped / params.tonemapper_params.x;
+	color_tonemapped /= params.tonemapper_params.x;
+
+	// HDR output: the same picture as in SDR, only what is nearly white there rises up to the maximum of the screen.
+	vec3 highlight = clamp((color_tonemapped - 0.7f) / 0.3f, vec3(0.0f), vec3(1.0f));
+	return color_tonemapped + (params.output_max_value - 1.0f) * highlight * highlight * highlight;
 }
 
 // Adapted from https://github.com/TheRealMJP/BakingLab/blob/master/BakingLab/ACES.hlsl

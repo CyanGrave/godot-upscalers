@@ -5759,6 +5759,9 @@
 		<constant name="COMPOSITOR_EFFECT_CALLBACK_TYPE_POST_TRANSPARENT" value="4" enum="CompositorEffectCallbackType">
 			The callback is called after our transparent rendering pass, but before any built-in post-processing effects and output to our render target.
 		</constant>
+		<constant name="COMPOSITOR_EFFECT_CALLBACK_TYPE_POST_UPSCALE" value="5" enum="CompositorEffectCallbackType">
+			The callback is called after a temporal upscaler (DLSS, FSR 2 and later) or TAA, but before glow and tonemapping. The place for effects such as motion blur. The picture is [code]color_upscaled[/code] of the [code]render_buffers[/code] context with a temporal upscaler, and the normal color texture without one. Depth and motion vectors keep the internal size. Forward+ only.
+		</constant>
 		<constant name="COMPOSITOR_EFFECT_CALLBACK_TYPE_ANY" value="-1" enum="CompositorEffectCallbackType">
 		</constant>
 		<constant name="ENV_BG_CLEAR_COLOR" value="0" enum="EnvironmentBG">

@@ -1,4 +1,4 @@
-# Godot with DLSS, FSR and frame generation
+# Godot with DLSS, FSR, frame generation and HDR10
 
 Godot 4.8 with NVIDIA Streamline and AMD FidelityFX built in, made for games with 1 to 4 split screen views. Nothing here belongs to a certain game.
 
@@ -12,6 +12,25 @@ Godot 4.8 with NVIDIA Streamline and AMD FidelityFX built in, made for games wit
 The game calls `set_views` with its viewports and their parts of the window, and with empty arrays in menus.
 The 3D picture of each view is kept before its 2D is drawn, so texts and HUDs stay sharp.
 FSR knows one picture per window, and DLSS at the moment as well (it reports how many). Depth and motion of all views are then merged into one picture of the window.
+
+## HDR10
+
+Godot 4.8 can show HDR, but only as 16 bit scRGB, which DLSS frame generation refuses. This fork uses HDR10 (10 bit, Rec. 2020, PQ) instead, with and without frame generation. scRGB is only left as a fallback.
+
+- **Switching it on:** `Window.hdr_output_requested`, as in the normal Godot. HDR has to be on in Windows. Every `SubViewport` also needs `use_hdr_2d`, and SDR should have it off, because it changes how transparent 2D is mixed.
+- **Paper white and peak** in nits: `DisplayServer.window_set_hdr_output_reference_luminance` and `window_set_hdr_output_max_luminance`. -1 takes the values of Windows.
+- **Black** in nits: `FrameTechnology.set_hdr_black_luminance`, for screens that swallow the darkest shades.
+- **Test pictures for a calibration** need the whole range: set black to 0 and the maximum to 10000 while they are shown. A 2D colour of `nits / paper white` (linear) leaves the screen with that many nits.
+- **Filmic tonemapper:** in the normal Godot it ends at paper white. Here it looks the same as in SDR, and only highlights rise up to the peak. ACES still ends at paper white.
+- Frame generation gets the 3D picture in exactly the format of the window. Both use `shaders/hdr10_inc.glsl`, so they cannot differ.
+
+## Effects after the upscaler
+
+`CompositorEffect` has one more place: `EFFECT_CALLBACK_TYPE_POST_UPSCALE` (5), after DLSS, FSR or TAA and before glow and tonemapping. NVIDIA and AMD want motion blur there, because the upscalers need a sharp picture that fits to its motion vectors.
+
+- The picture is `color_upscaled` in `render_buffers`, at full size. Without a temporal upscaler it is the normal colour texture. Depth and motion vectors keep the smaller size.
+- C# with the normal SDK does not know the name: use `(EffectCallbackTypeEnum)5`, after asking `ClassDB` whether the constant exists.
+- NVIDIA asks for half the motion blur while frame generation is on.
 
 ## Still open: multi frame generation
 
@@ -41,7 +60,8 @@ The second one copies the libraries and their licences next to an executable. Th
 | `servers/rendering/frame_technology.*` | the class, the views, merging |
 | `drivers/vulkan/frame_technology_vulkan.*` | Streamline and FidelityFX |
 | `renderer_viewport.cpp`, `render_forward_clustered.cpp` | where the renderer calls them |
-| `rendering_*_driver_vulkan.cpp` | loading, extra queues, swap chain |
+| `rendering_*_driver_vulkan.cpp` | loading, extra queues, swap chain, HDR10 format |
+| `shaders/hdr10_inc.glsl`, `blit.glsl`, `effects/frame_scene.glsl` | HDR10 for the window and for frame generation |
 | `os_windows.cpp`, `main.cpp` | start and end of a frame for Reflex |
 
 A new Godot version: merge its tag from `upstream` into a new branch.

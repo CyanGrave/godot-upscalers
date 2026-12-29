@@ -24,8 +24,8 @@ layout(push_constant, std140) uniform Pos {
 
 	float reference_multiplier;
 	float output_max_value;
-	uint pad1;
-	uint pad2;
+	float black_luminance;
+	uint pad;
 }
 data;
 
@@ -70,8 +70,8 @@ layout(push_constant, std140) uniform Pos {
 
 	float reference_multiplier;
 	float output_max_value;
-	uint pad1;
-	uint pad2;
+	float black_luminance;
+	uint pad;
 }
 data;
 
@@ -88,6 +88,9 @@ layout(binding = 0) uniform sampler2D src_rt;
 // Keep in sync with `RenderingDeviceCommons::ColorSpace`.
 #define COLOR_SPACE_REC709_LINEAR 0
 #define COLOR_SPACE_REC709_NONLINEAR_SRGB 1
+#define COLOR_SPACE_REC2020_PQ 2
+
+#include "hdr10_inc.glsl"
 
 vec3 srgb_to_linear(vec3 color) {
 	return mix(pow((color.rgb + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), color.rgb * (1.0 / 12.92), lessThan(color.rgb, vec3(0.04045)));
@@ -170,6 +173,11 @@ void main() {
 
 		// Adjust brightness of SDR content to reference luminance.
 		color.rgb *= data.reference_multiplier;
+	} else if (data.target_color_space == COLOR_SPACE_REC2020_PQ) {
+		if (data.source_is_srgb == true) {
+			color.rgb = srgb_to_linear(color.rgb);
+		}
+		color.rgb = hdr10_encode(color.rgb, data.reference_multiplier, data.output_max_value, data.black_luminance, gl_FragCoord.xy);
 	} else if (data.target_color_space == COLOR_SPACE_REC709_NONLINEAR_SRGB) {
 		// Negative values and values above 1.0 will be clipped by the target,
 		// so no need to clip them here.

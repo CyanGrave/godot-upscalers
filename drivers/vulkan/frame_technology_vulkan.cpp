@@ -445,6 +445,9 @@ struct FrameTechnologyVulkan::FidelityFX {
 	Size2i generation_window_size;
 	Size2i generation_render_size;
 	VkFormat generation_scene_format = VK_FORMAT_UNDEFINED;
+	bool hdr10 = false;
+	float min_luminance = 0.0f;
+	float max_luminance = 1000.0f;
 	uint64_t frame_id = 0;
 	Mutex mutex;
 };
@@ -718,11 +721,19 @@ void FrameTechnologyVulkan::_generate_fsr(VkCommandBuffer p_command_buffer, cons
 
 	MutexLock lock(ffx->mutex);
 	ffx->frame_id++;
+	ffx->hdr10 = main_format == VK_FORMAT_A2B10G10R10_UNORM_PACK32;
+	ffx->min_luminance = FrameTechnology::get_hdr_black_luminance();
+	ffx->max_luminance = context->surface_get_hdr_output_max_luminance(main_surface);
 	ffxConfigureDescFrameGeneration configure = {};
 	configure.header.type = FFX_API_CONFIGURE_DESC_TYPE_FRAMEGENERATION;
 	configure.swapChain = ffx->swap_chain;
 	configure.frameGenerationCallback = [](ffxDispatchDescFrameGeneration *p_params, void *p_user) -> ffxReturnCode_t {
 		FidelityFX *self = (FidelityFX *)p_user;
+		if (self->hdr10) {
+			p_params->backbufferTransferFunction = FFX_API_BACKBUFFER_TRANSFER_FUNCTION_PQ;
+			p_params->minMaxLuminance[0] = self->min_luminance;
+			p_params->minMaxLuminance[1] = self->max_luminance;
+		}
 		return self->dispatch(&self->generation_context, &p_params->header);
 	};
 	configure.frameGenerationCallbackUserContext = ffx;

@@ -35,6 +35,12 @@
 				Returns the Reflex mode that was chosen.
 			</description>
 		</method>
+		<method name="get_hdr_black_luminance" qualifiers="static">
+			<return type="float" />
+			<description>
+				Returns the brightness of black in HDR10, in nits.
+			</description>
+		</method>
 		<method name="get_presented_frames" qualifiers="static">
 			<return type="int" />
 			<description>
@@ -66,6 +72,13 @@
 			<param index="0" name="mode" type="int" enum="FrameTechnology.FrameGeneration" />
 			<description>
 				Shows a generated frame between two rendered ones. All viewports of [method set_views] have to use DLSS or the latest FSR. DLSS frame generation turns Reflex on, has no V-Sync, and pauses while the window is not focused.
+			</description>
+		</method>
+		<method name="set_hdr_black_luminance" qualifiers="static">
+			<return type="void" />
+			<param index="0" name="nits" type="float" />
+			<description>
+				Sets the brightness of black in HDR10, in nits, for screens that swallow the darkest shades. Everything else is lifted a little less the brighter it is, and the peak stays the same. Paper white and peak are set with [method DisplayServer.window_set_hdr_output_reference_luminance] and [method DisplayServer.window_set_hdr_output_max_luminance].
 			</description>
 		</method>
 		<method name="set_low_latency" qualifiers="static">

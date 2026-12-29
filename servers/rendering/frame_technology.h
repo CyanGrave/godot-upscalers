@@ -139,9 +139,10 @@ private:
 	FrameGeneration frame_generation = FRAME_GENERATION_OFF;
 	bool show_only_generated = false;
 	float hdr_black_luminance = 0.0f;
-	float hdr_scene_brightness = 1.0f;
-	float hdr_scene_contrast = 1.0f;
-	float hdr_scene_saturation = 1.0f;
+	// With the same values as in SDR, HDR looks muted. These were tuned by eye in Penguin Snowdown.
+	float hdr_scene_brightness = 3.2f;
+	float hdr_scene_contrast = 1.2f;
+	float hdr_scene_saturation = 1.3f;
 
 	struct View {
 		RID viewport;
@@ -206,6 +207,8 @@ public:
 	static void set_hdr_black_luminance(float p_nits) { singleton->hdr_black_luminance = CLAMP(p_nits, 0.0f, 10.0f); }
 	static void set_hdr_scene_brightness(float p_factor) { singleton->hdr_scene_brightness = CLAMP(p_factor, 1.0f, 10.0f); }
 	static float get_hdr_scene_brightness() { return singleton ? singleton->hdr_scene_brightness : 1.0f; }
+	// With little room above paper white, the whole factor would only make everything equally bright.
+	static float get_hdr_scene_lift(float p_peak_to_white) { return CLAMP(1.15f * p_peak_to_white, 1.0f, get_hdr_scene_brightness()); }
 	static void set_hdr_scene_contrast(float p_exponent) { singleton->hdr_scene_contrast = CLAMP(p_exponent, 0.5f, 2.0f); }
 	static float get_hdr_scene_contrast() { return singleton ? singleton->hdr_scene_contrast : 1.0f; }
 	static void set_hdr_scene_saturation(float p_factor) { singleton->hdr_scene_saturation = CLAMP(p_factor, 0.0f, 2.0f); }

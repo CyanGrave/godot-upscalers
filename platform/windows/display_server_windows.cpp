@@ -3688,28 +3688,16 @@ void DisplayServerWindows::_update_hdr_output_for_window(DisplayServerEnums::Win
 			hdr_state_changed = true;
 		}
 
-		// If auto reference luminance is enabled, update it based on the current SDR white level.
-		if (p_window_data.hdr_output_reference_luminance < 0.0f) {
-			if (p_screen_data.sdr_white_level > 0.0f) {
-				float current_ref_luminance = rendering_context->window_get_hdr_output_reference_luminance(p_window);
-				if (!Math::is_equal_approx(current_ref_luminance, p_screen_data.sdr_white_level)) {
-					rendering_context->window_set_hdr_output_reference_luminance(p_window, p_screen_data.sdr_white_level);
-					hdr_state_changed = true;
-				}
-			}
-			// If we cannot get the SDR white level, leave the previous value unchanged.
+		// Values set by the project, or those of Windows if they are negative. If Windows does not know them, the previous ones stay.
+		const float reference = p_window_data.hdr_output_reference_luminance < 0.0f ? p_screen_data.sdr_white_level : p_window_data.hdr_output_reference_luminance;
+		if (reference > 0.0f && !Math::is_equal_approx(rendering_context->window_get_hdr_output_reference_luminance(p_window), reference)) {
+			rendering_context->window_set_hdr_output_reference_luminance(p_window, reference);
+			hdr_state_changed = true;
 		}
-
-		// If auto max luminance is enabled, update it based on the screen's max luminance.
-		if (p_window_data.hdr_output_max_luminance < 0.0f) {
-			if (p_screen_data.max_luminance > 0.0f) {
-				float current_max_luminance = rendering_context->window_get_hdr_output_max_luminance(p_window);
-				if (!Math::is_equal_approx(current_max_luminance, p_screen_data.max_luminance)) {
-					rendering_context->window_set_hdr_output_max_luminance(p_window, p_screen_data.max_luminance);
-					hdr_state_changed = true;
-				}
-			}
-			// If we cannot get the screen's max luminance, leave the previous value unchanged.
+		const float max_luminance = p_window_data.hdr_output_max_luminance < 0.0f ? p_screen_data.max_luminance : p_window_data.hdr_output_max_luminance;
+		if (max_luminance > 0.0f && !Math::is_equal_approx(rendering_context->window_get_hdr_output_max_luminance(p_window), max_luminance)) {
+			rendering_context->window_set_hdr_output_max_luminance(p_window, max_luminance);
+			hdr_state_changed = true;
 		}
 
 		// Trigger HDR output changed event if any HDR parameter was modified.

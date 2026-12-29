@@ -20,9 +20,19 @@ Godot 4.8 can show HDR, but only as 16 bit scRGB, which DLSS frame generation re
 - **Switching it on:** `Window.hdr_output_requested`, as in the normal Godot. HDR has to be on in Windows. Every `SubViewport` also needs `use_hdr_2d`, and SDR should have it off, because it changes how transparent 2D is mixed.
 - **Vulkan on Windows:** the normal Godot has no HDR there, because some computers with integrated graphics have problems with it. This fork allows it on dedicated graphics cards. Laptops with both kinds are not tested.
 - **Windows 10:** the normal Godot only finds out about HDR there with Direct3D 12. This fork asks DXGI itself, so it also works with Vulkan.
-- **Paper white and peak** in nits: `DisplayServer.window_set_hdr_output_reference_luminance` and `window_set_hdr_output_max_luminance`. -1 takes the values of Windows.
+- **Paper white and peak** in nits: `DisplayServer.window_set_hdr_output_reference_luminance` and `window_set_hdr_output_max_luminance`. The defaults are 320 and 1000, -1 takes the values of Windows.
 - **Black** in nits: `FrameTechnology.set_hdr_black_luminance`, for screens that swallow the darkest shades.
 - **Brightness of 3D:** `FrameTechnology.set_hdr_scene_brightness`, a factor on top of the SDR look. Only the brightest shades bend towards the peak, 2D stays at paper white. `set_hdr_scene_contrast` and `set_hdr_scene_saturation` go with it. Strong colours may leave the SDR range (Rec. 709). Forward+ only.
+- **Defaults:** tuned by eye in Penguin Snowdown, a bright and colourful game. HDR looked muted with the values of SDR. A dark or realistic game may want less.
+
+  | What | Default | Neutral |
+  |---|---|---|
+  | Paper white, peak | 320, 1000 nits | -1 (Windows) |
+  | `set_hdr_scene_brightness` | 3.2, less if the peak is below about 3 times paper white | 1 |
+  | `set_hdr_scene_contrast` | 1.2 | 1 |
+  | `set_hdr_scene_saturation` | 1.3 | 1 |
+
+- **2D needs the game's help:** white in 2D is paper white, which looks grey in front of the brighter 3D. Brighten it with `modulate`, in HDR only. Good values were 640 nits for HUD and menus, with a slider of their own, and the brightness of the scene for comic words and the crosshair.
 - **Test pictures for a calibration** need the whole range: set black to 0 and the maximum to 10000 while they are shown. A 2D colour of `nits / paper white` (linear) leaves the screen with that many nits.
 - **Filmic tonemapper:** in the normal Godot it ends at paper white. Here it looks the same as in SDR, and only highlights rise up to the peak. ACES still ends at paper white.
 - Frame generation gets the 3D picture in exactly the format of the window. Both use `shaders/hdr10_inc.glsl`, so they cannot differ.

@@ -103,21 +103,21 @@
 			<return type="void" />
 			<param index="0" name="factor" type="float" />
 			<description>
-				Sets how much brighter 3D is with HDR output than without, from [code]1.0[/code] to [code]10.0[/code]. Dark and middle shades get the whole factor, bright ones approach the peak without being cut off. 2D stays at paper white. It is meant for a peak well above paper white, and has no effect without HDR output or in the Mobile renderer.
+				Sets how much brighter 3D is with HDR output than without, from [code]1.0[/code] to [code]10.0[/code]. The default is [code]3.2[/code]. If the peak is less than about three times paper white, less of it is used. Dark and middle shades get the whole factor, bright ones approach the peak without being cut off. 2D stays at paper white. It has no effect without HDR output or in the Mobile renderer.
 			</description>
 		</method>
 		<method name="set_hdr_scene_contrast" qualifiers="static">
 			<return type="void" />
 			<param index="0" name="exponent" type="float" />
 			<description>
-				Sets the contrast of 3D with HDR output around a middle shade, from [code]0.5[/code] to [code]2.0[/code]. [code]1.0[/code] is the contrast of SDR. Only has an effect if [method set_hdr_scene_brightness] is above [code]1.0[/code].
+				Sets the contrast of 3D with HDR output around a middle shade, from [code]0.5[/code] to [code]2.0[/code]. [code]1.0[/code] is the contrast of SDR, the default is [code]1.2[/code]. Only has an effect if [method set_hdr_scene_brightness] is above [code]1.0[/code].
 			</description>
 		</method>
 		<method name="set_hdr_scene_saturation" qualifiers="static">
 			<return type="void" />
 			<param index="0" name="factor" type="float" />
 			<description>
-				Sets the saturation of 3D with HDR output, from [code]0.0[/code] to [code]2.0[/code]. [code]1.0[/code] is the saturation of SDR. Strong colors go beyond the range of SDR, as far as the screen can show them. Only has an effect if [method set_hdr_scene_brightness] is above [code]1.0[/code].
+				Sets the saturation of 3D with HDR output, from [code]0.0[/code] to [code]2.0[/code]. [code]1.0[/code] is the saturation of SDR, the default is [code]1.3[/code]. Strong colors go beyond the range of SDR, as far as the screen can show them. Only has an effect if [method set_hdr_scene_brightness] is above [code]1.0[/code].
 			</description>
 		</method>
 		<method name="set_low_latency" qualifiers="static">

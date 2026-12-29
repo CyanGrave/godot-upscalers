@@ -391,8 +391,9 @@ class DisplayServerWindows : public DisplayServer {
 
 		// HDR
 		bool hdr_output_requested = false;
-		float hdr_output_reference_luminance = -1.0f;
-		float hdr_output_max_luminance = -1.0f;
+		// In nits. The fork starts with these instead of the values of Windows (-1).
+		float hdr_output_reference_luminance = 320.0f;
+		float hdr_output_max_luminance = 1000.0f;
 
 		bool initialized = false;
 

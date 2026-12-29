@@ -18,6 +18,8 @@ FSR knows one picture per window, and DLSS at the moment as well (it reports how
 Godot 4.8 can show HDR, but only as 16 bit scRGB, which DLSS frame generation refuses. This fork uses HDR10 (10 bit, Rec. 2020, PQ) instead, with and without frame generation. scRGB is only left as a fallback.
 
 - **Switching it on:** `Window.hdr_output_requested`, as in the normal Godot. HDR has to be on in Windows. Every `SubViewport` also needs `use_hdr_2d`, and SDR should have it off, because it changes how transparent 2D is mixed.
+- **Vulkan on Windows:** the normal Godot has no HDR there, because some computers with integrated graphics have problems with it. This fork allows it on dedicated graphics cards. Laptops with both kinds are not tested.
+- **Windows 10:** the normal Godot only finds out about HDR there with Direct3D 12. This fork asks DXGI itself, so it also works with Vulkan.
 - **Paper white and peak** in nits: `DisplayServer.window_set_hdr_output_reference_luminance` and `window_set_hdr_output_max_luminance`. -1 takes the values of Windows.
 - **Black** in nits: `FrameTechnology.set_hdr_black_luminance`, for screens that swallow the darkest shades.
 - **Test pictures for a calibration** need the whole range: set black to 0 and the maximum to 10000 while they are shown. A 2D colour of `nits / paper white` (linear) leaves the screen with that many nits.
@@ -61,6 +63,7 @@ The second one copies the libraries and their licences next to an executable. Th
 | `drivers/vulkan/frame_technology_vulkan.*` | Streamline and FidelityFX |
 | `renderer_viewport.cpp`, `render_forward_clustered.cpp` | where the renderer calls them |
 | `rendering_*_driver_vulkan.cpp` | loading, extra queues, swap chain, HDR10 format |
+| `platform/windows/display_server_windows.cpp` | finds out if the monitor shows HDR, on Windows 10 too |
 | `shaders/hdr10_inc.glsl`, `blit.glsl`, `effects/frame_scene.glsl` | HDR10 for the window and for frame generation |
 | `os_windows.cpp`, `main.cpp` | start and end of a frame for Reflex |
 

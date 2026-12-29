@@ -68,8 +68,6 @@
 #endif
 #if defined(D3D12_ENABLED)
 #include "drivers/d3d12/rendering_context_driver_d3d12.h"
-
-#include <dxgi1_6.h>
 #endif
 #if defined(GLES3_ENABLED)
 #include "drivers/gles3/rasterizer_gles3.h"
@@ -77,6 +75,7 @@
 
 #include <avrt.h>
 #include <dwmapi.h>
+#include <dxgi1_6.h>
 #include <propkey.h>
 #include <propvarutil.h>
 #include <psapi.h>
@@ -1735,7 +1734,19 @@ Ref<Image> DisplayServerWindows::screen_get_image_rect(const Rect2i &p_rect) con
 	return img;
 }
 
-#ifdef D3D12_ENABLED
+// The monitor's HDR state has to be known with every renderer, so this doesn't use the factory of the Direct3D 12 driver.
+static IDXGIFactory2 *_get_dxgi_factory() {
+	static Microsoft::WRL::ComPtr<IDXGIFactory2> dxgi_factory;
+	// A factory keeps the state from when it was made. It is outdated once displays change or HDR is switched.
+	if (dxgi_factory && !dxgi_factory->IsCurrent()) {
+		dxgi_factory.Reset();
+	}
+	if (!dxgi_factory && FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&dxgi_factory)))) {
+		return nullptr;
+	}
+	return dxgi_factory.Get();
+}
+
 static bool _get_monitor_desc(HMONITOR p_monitor, IDXGIFactory2 *dxgi_factory, DXGI_OUTPUT_DESC1 &r_Desc) {
 	r_Desc = {};
 
@@ -1747,7 +1758,8 @@ static bool _get_monitor_desc(HMONITOR p_monitor, IDXGIFactory2 *dxgi_factory, D
 		Microsoft::WRL::ComPtr<IDXGIOutput> dxgiOutput;
 		DXGI_OUTPUT_DESC1 desc1;
 		UINT output_i = 0;
-		while (dxgiAdapter->EnumOutputs(output_i, &dxgiOutput) != DXGI_ERROR_NOT_FOUND) {
+		while (dxgiAdapter->EnumOutputs(output_i, &dxgiOutput) == S_OK) {
+			output_i++;
 			Microsoft::WRL::ComPtr<IDXGIOutput6> output6;
 			if (FAILED(dxgiOutput.As(&output6))) {
 				continue;
@@ -1761,15 +1773,12 @@ static bool _get_monitor_desc(HMONITOR p_monitor, IDXGIFactory2 *dxgi_factory, D
 				r_Desc = desc1;
 				return true;
 			}
-
-			output_i++;
 		}
 		adapter_i++;
 	}
 
 	return false;
 }
-#endif // D3D12_ENABLED
 
 // Store a list of displays that have failed to get their SDR white level so we don't spam the error log.
 static HashSet<Vector3i> displays_with_white_level_error;
@@ -3624,12 +3633,9 @@ DisplayServerWindows::ScreenHdrData DisplayServerWindows::_get_screen_hdr_data(D
 			return data;
 		}
 
-#ifdef D3D12_ENABLED
-		// A dynamic cast is used here because the rendering context is not an Object and Object:cast is not supported.
-		RenderingContextDriverD3D12 *rendering_context_d3d12 = dynamic_cast<RenderingContextDriverD3D12 *>(rendering_context);
-		if (rendering_context_d3d12) {
-			IDXGIFactory2 *dxgi_factory = rendering_context_d3d12->dxgi_factory_get();
-
+		// Windows 10 has no display information for windows, so ask for the monitor.
+		IDXGIFactory2 *dxgi_factory = _get_dxgi_factory();
+		if (dxgi_factory) {
 			DXGI_OUTPUT_DESC1 desc;
 			if (_get_monitor_desc(monitor, dxgi_factory, desc)) {
 				data.hdr_supported = desc.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
@@ -3638,7 +3644,6 @@ DisplayServerWindows::ScreenHdrData DisplayServerWindows::_get_screen_hdr_data(D
 				data.max_average_luminance = desc.MaxFullFrameLuminance;
 			}
 		}
-#endif // D3D12_ENABLED
 
 		if (p_include_sdr_white_level) {
 			uint32_t path_count = 0;

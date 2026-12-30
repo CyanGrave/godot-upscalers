@@ -1,6 +1,6 @@
 # Godot Engine
 
-> **This is a private fork of Godot 4.8** with DLSS, FSR, frame generation and Reflex for split screen,
+> **This was a private fork of Godot 4.8** with DLSS, FSR, frame generation and Reflex for split screen,
 > HDR10 output that works together with frame generation, and a place for effects after the upscaler (motion blur).
 > How to use and build it: [UPSCALERS.md](UPSCALERS.md).
 

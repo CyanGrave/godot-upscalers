@@ -19,7 +19,7 @@ prototype = re.compile(r"VKAPI_ATTR (\w+) VKAPI_CALL (vk\w+)\(([^;]*?)\);")
 for result, name, parameters in prototype.findall(Path(header).read_text("utf-8")):
     if name not in used:
         continue
-    names = [re.search(r"(\w+)(\[\d+\])?$", part.strip()).group(1) for part in parameters.split(",")]
+    names = [re.sub(r"\[\d+\]$", "", part.strip()).split()[-1].lstrip("*") for part in parameters.split(",")]
     lines.append(f"VULKAN_FORWARD({result}, {name}, ({' '.join(parameters.split())}), ({', '.join(names)}))\n")
 Path(output).write_text("".join(lines), "utf-8", newline="\n")
 print(f"{len(lines) - 1} functions of Vulkan")

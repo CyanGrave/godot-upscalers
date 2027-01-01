@@ -30,6 +30,11 @@ sed -i -E "s/(define FFX_SDK_DEFAULT_CONTEXT_SIZE +).*/\1(1024 * 256)/" "$work/a
 # Messages for the game, on Linux too.
 sed -i "s/defined(_GAMING_XBOX) || defined(_WINDOWS)/1/" "$work/api/internal/ffx_message.cpp"
 
+# AMD's code takes the last fitting type of memory. Mesa lists those without a cache for the graphics chip last, which are slow.
+grep -q DEVICE_UNCACHED "$work/backend/vk/ffx_vk.cpp" ||
+	sed -i 's/^\( *\)bestCandidate = i;/\1if (memProperties.memoryTypes[i].propertyFlags \& (VK_MEMORY_PROPERTY_DEVICE_COHERENT_BIT_AMD | VK_MEMORY_PROPERTY_DEVICE_UNCACHED_BIT_AMD | VK_MEMORY_PROPERTY_PROTECTED_BIT))\n\1    continue;\n\n&/' "$work/backend/vk/ffx_vk.cpp"
+grep -q DEVICE_UNCACHED "$work/backend/vk/ffx_vk.cpp"
+
 flags=(-std=c++20 -O2 -fms-extensions -w -include "$here/compat.h")
 flags+=(-DFFX_BACKEND_VK -DFFX_UPSCALER -DFFX_BUILD_AS_DLL -I "$here" -I "$work" -I "$shaders" -I "$vulkan")
 if [ "$target" = linux ]; then

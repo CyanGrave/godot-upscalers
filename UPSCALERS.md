@@ -49,8 +49,9 @@ Only FSR 3.1 upscaling exists on Linux. The goal is a native Linux version, with
 - `misc/upscalers/fidelityfx/build.sh linux|windows` makes the library in `Engine/cache/fsr`. It needs [DXC](https://github.com/microsoft/DirectXShaderCompiler/releases) in `Engine/sdk/dxc`, [Zig](https://ziglang.org/download/) in `Engine/sdk/zig`, and the folders `api`, `backend`, `upscalers` and `framegeneration` of the FidelityFX SDK.
 - `shaders.py` compiles the shaders. All of them are identical to those in AMD's library for Windows, byte for byte.
 - The same source as a library for Windows ran in Penguin Snowdown on a Radeon 840M as fast as AMD's (27.1 and 27.8 ms), and the picture looked as clean.
+- **Why FSR 3.1 was so slow there, probably:** AMD's `findMemoryTypeIndex` takes the last fitting type of memory. Mesa up to 26.1 lists types without a cache for the graphics chip last and offers them to every program, so the images of FSR ended up there. `build.sh` changes that line now. It has not been measured on the Legion Go yet. On Windows it does no harm (43 and 37 fps with AMD's library, one short match each).
 - The game looks for `libamd_fidelityfx_vk.so` next to the executable.
-- Tried by the user in Penguin Snowdown on the Legion Go: no faults. FSR 3.1 looks best, then FSR 2, then simple. Simple costs the least, then FSR 2, then FSR 3.1. At 50 % with the highest graphics it starts from 1280x800, like a Steam Deck. With TAA it averages 30 fps at 100 % and 60 fps with simple at 50 %, so the graphics chip is the limit. Those of FSR 2 and FSR 3.1 were not written down.
+- Tried by the user in Penguin Snowdown on the Legion Go: no faults. FSR 3.1 looks best, then FSR 2, then simple. Simple costs the least, then FSR 2, then FSR 3.1. At 50 % with the highest graphics it starts from 1280x800, like a Steam Deck. With TAA it averages 30 fps at 100 % and 60 fps with simple at 50 %, so the graphics chip is the limit. FSR 2 was in the middle, FSR 3.1 only at 30 fps.
 
 **What is possible** (looked up in January 2027):
 

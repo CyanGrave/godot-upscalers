@@ -6,7 +6,7 @@
 
 #pragma once
 
-#if defined(WINDOWS_ENABLED) && defined(USE_VOLK)
+#if (defined(WINDOWS_ENABLED) || defined(LINUXBSD_ENABLED)) && defined(USE_VOLK)
 #define FRAME_TECHNOLOGY_ENABLED
 
 #include "drivers/vulkan/godot_vulkan.h"
@@ -16,7 +16,7 @@
 class RenderingDeviceDriverVulkan;
 
 // NVIDIA Streamline (DLSS, frame generation, Reflex) and AMD FidelityFX (FSR), used directly.
-// Their DLLs lie next to the executable. Whatever is missing or does not run on this GPU is reported as not supported.
+// Their libraries lie next to the executable. On Linux there is only FSR, without frame generation. Whatever is missing or does not run on this GPU is reported as not supported.
 class FrameTechnologyVulkan : public FrameTechnology::Backend {
 	struct Streamline;
 	struct FidelityFX;
@@ -44,7 +44,9 @@ class FrameTechnologyVulkan : public FrameTechnology::Backend {
 		uint32_t index = 0;
 	};
 	LocalVector<ExtraQueue> extra_queues; // Compute, present, acquire.
+#ifdef WINDOWS_ENABLED
 	bool extra_queues_chosen = false;
+#endif
 
 	bool supported[FrameTechnology::FEATURE_MAX] = {};
 	String info[FrameTechnology::FEATURE_MAX];
@@ -123,4 +125,4 @@ public:
 	virtual void simulation_end() override;
 };
 
-#endif // WINDOWS_ENABLED && USE_VOLK
+#endif // (WINDOWS_ENABLED || LINUXBSD_ENABLED) && USE_VOLK

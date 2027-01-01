@@ -50,11 +50,14 @@ Nothing is built or tested yet. This is from the code of Godot 4.8 and the descr
 | Brightness of a built-in screen | not used | should be in `/sys/class/backlight/`, Godot does not read it |
 | Notice of changes | `AdvancedColorInfoChanged` | `preferred_changed`, Godot listens to it |
 
-**Steps:**
+**Found while reading the code:** nits in the protocol are tied to the white that a program announces, and the system has to line that up with its own. So the problem of the laptops should not come up in the same way. HDR10 is only needed there together with frame generation, which does not exist on Linux yet.
+`WaylandThread::window_set_color_profile` tests the wrong bit: `supported_render_feature & WP_COLOR_MANAGER_V1_FEATURE_SET_LUMINANCES` has to be `& (1 << ...)`. Not fixed yet.
+
+**Steps:** the third one can come first.
 
 1. Write these values to the log on a device with an HDR screen, at two levels of brightness. Only then decide if anything has to be translated. SteamOS uses gamescope in its game mode, and what that reports was not looked up. The built-in screen of the first Legion Go probably has no HDR, so it takes another device or a monitor.
 2. Send HDR10 instead of linear sRGB.
-3. Let games set paper white and peak, as on Windows: the protocol has fields for them (`set_luminances`).
+3. Let games set paper white and peak, as on Windows: `DisplayServerWayland::window_set_hdr_output_reference_luminance` and `..._max_luminance` have to keep the values, and `_window_update_hdr_state` has to give them to the rendering context. What is announced to the system stays as it is, so a nit stays a nit.
 
 ## Where it is
 

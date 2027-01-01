@@ -15,8 +15,12 @@
 #include "core/version.h"
 #include "drivers/vulkan/rendering_device_driver_vulkan.h"
 
+#ifdef WINDOWS_ENABLED
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#else
+#include <dlfcn.h>
+#endif
 
 // After windows.h, which they need.
 #include "drivers/vulkan/frame_technology_vulkan_libraries.h"
@@ -25,19 +29,71 @@
 static constexpr uint64_t FRAMES_TO_KEEP = 6;
 
 // Identifies the engine to NVIDIA's libraries. Not tied to a game and nothing is sent anywhere.
-static constexpr const char *STREAMLINE_PROJECT_ID = "5c1f1c1e-0c0b-4e39-9a53-7d2f6a4b8e10";
+[[maybe_unused]] static constexpr const char *STREAMLINE_PROJECT_ID = "5c1f1c1e-0c0b-4e39-9a53-7d2f6a4b8e10";
 
-static HMODULE _load_library(const String &p_name) {
-	const String path = OS::get_singleton()->get_executable_path().get_base_dir().path_join(p_name).replace_char('/', '\\');
+// Only from the folder of the game. FSR for Windows comes from AMD. For Linux it is built from AMD's source (misc/upscalers/fidelityfx).
+#ifdef WINDOWS_ENABLED
+typedef HMODULE LibraryHandle;
+static constexpr const char *FIDELITYFX_LIBRARY = "amd_fidelityfx_loader_vk.dll";
+static constexpr const char *VULKAN_LIBRARY = "vulkan-1.dll";
+#else
+typedef void *LibraryHandle;
+static constexpr const char *FIDELITYFX_LIBRARY = "libamd_fidelityfx_vk.so";
+static constexpr const char *VULKAN_LIBRARY = "libvulkan.so.1";
+#endif
+
+static String _library_path(const String &p_name) {
+	return OS::get_singleton()->get_executable_path().get_base_dir().path_join(p_name);
+}
+
+static LibraryHandle _load_library(const String &p_name) {
+#ifdef WINDOWS_ENABLED
+	const String path = _library_path(p_name).replace_char('/', '\\');
 	if (GetFileAttributesW((LPCWSTR)path.utf16().get_data()) == INVALID_FILE_ATTRIBUTES) {
 		return nullptr;
 	}
 	return LoadLibraryExW((LPCWSTR)path.utf16().get_data(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+#else
+	const String path = _library_path(p_name);
+	if (!FileAccess::exists(path)) {
+		return nullptr;
+	}
+	void *library = dlopen(path.utf8().get_data(), RTLD_NOW | RTLD_LOCAL);
+	if (!library) {
+		ERR_PRINT(vformat("Can't load %s: %s", p_name, String::utf8(dlerror())));
+	}
+	return library;
+#endif
+}
+
+static void _free_library(LibraryHandle p_library) {
+#ifdef WINDOWS_ENABLED
+	FreeLibrary(p_library);
+#else
+	dlclose(p_library);
+#endif
+}
+
+static void *_library_function(LibraryHandle p_library, const char *p_name) {
+#ifdef WINDOWS_ENABLED
+	return (void *)GetProcAddress(p_library, p_name);
+#else
+	return dlsym(p_library, p_name);
+#endif
+}
+
+// The one that the game already uses.
+static LibraryHandle _vulkan_library() {
+#ifdef WINDOWS_ENABLED
+	return GetModuleHandleA(VULKAN_LIBRARY);
+#else
+	return dlopen(VULKAN_LIBRARY, RTLD_NOW | RTLD_LOCAL); // Kept until the end.
+#endif
 }
 
 template <typename T>
-static bool _load_function(HMODULE p_library, const char *p_name, T *&r_function) {
-	r_function = reinterpret_cast<T *>((void *)GetProcAddress(p_library, p_name));
+static bool _load_function(LibraryHandle p_library, const char *p_name, T *&r_function) {
+	r_function = reinterpret_cast<T *>(_library_function(p_library, p_name));
 	return r_function != nullptr;
 }
 
@@ -46,7 +102,7 @@ static bool _load_function(HMODULE p_library, const char *p_name, T *&r_function
 /********************/
 
 struct FrameTechnologyVulkan::Streamline {
-	HMODULE library = nullptr;
+	LibraryHandle library = nullptr;
 	PFN_vkGetInstanceProcAddr get_instance_proc_addr = nullptr;
 
 	PFun_slInit *init = nullptr;
@@ -91,7 +147,7 @@ struct FrameTechnologyVulkan::Streamline {
 	}
 };
 
-static void _streamline_log(sl::LogType p_type, const char *p_message) {
+[[maybe_unused]] static void _streamline_log(sl::LogType p_type, const char *p_message) {
 	const String message = String::utf8(p_message).strip_edges();
 	if (p_type == sl::LogType::eError) {
 		ERR_PRINT("Streamline: " + message);
@@ -100,9 +156,15 @@ static void _streamline_log(sl::LogType p_type, const char *p_message) {
 	}
 }
 
-static const sl::Feature STREAMLINE_FEATURES[] = { sl::kFeatureDLSS, sl::kFeatureDLSS_G, sl::kFeatureReflex, sl::kFeaturePCL };
+[[maybe_unused]] static const sl::Feature STREAMLINE_FEATURES[] = { sl::kFeatureDLSS, sl::kFeatureDLSS_G, sl::kFeatureReflex, sl::kFeaturePCL };
 
 void FrameTechnologyVulkan::_load_streamline() {
+#ifndef WINDOWS_ENABLED
+	// Streamline does not exist for Linux.
+	for (FrameTechnology::Feature feature : { FrameTechnology::FEATURE_DLSS, FrameTechnology::FEATURE_DLSS_FRAME_GENERATION, FrameTechnology::FEATURE_REFLEX }) {
+		info[feature] = "Only on Windows so far.";
+	}
+#else
 	// Other GPUs keep the plain Vulkan loader.
 	WCHAR system_folder[MAX_PATH];
 	const UINT length = GetSystemDirectoryW(system_folder, MAX_PATH);
@@ -113,7 +175,7 @@ void FrameTechnologyVulkan::_load_streamline() {
 		return;
 	}
 
-	const HMODULE library = _load_library("sl.interposer.dll");
+	const LibraryHandle library = _load_library("sl.interposer.dll");
 	if (!library) {
 		for (FrameTechnology::Feature feature : { FrameTechnology::FEATURE_DLSS, FrameTechnology::FEATURE_DLSS_FRAME_GENERATION, FrameTechnology::FEATURE_REFLEX }) {
 			info[feature] = "sl.interposer.dll is missing next to the executable.";
@@ -135,7 +197,7 @@ void FrameTechnologyVulkan::_load_streamline() {
 	complete = _load_function(library, "slSetConstants", sl->set_constants) && complete;
 	complete = _load_function(library, "slGetFeatureFunction", sl->get_feature_function) && complete;
 	complete = _load_function(library, "slGetNewFrameToken", sl->get_new_frame_token) && complete;
-	sl->get_instance_proc_addr = (PFN_vkGetInstanceProcAddr)(void *)GetProcAddress(library, "vkGetInstanceProcAddr");
+	sl->get_instance_proc_addr = (PFN_vkGetInstanceProcAddr)_library_function(library, "vkGetInstanceProcAddr");
 	complete = sl->get_instance_proc_addr && complete;
 
 	sl::Result result = sl::Result::eErrorNotInitialized;
@@ -161,11 +223,12 @@ void FrameTechnologyVulkan::_load_streamline() {
 		WARN_PRINT(vformat("Streamline could not start (error %d). DLSS, frame generation and Reflex are off.", (int)result));
 		memdelete(sl);
 		sl = nullptr;
-		FreeLibrary(library);
+		_free_library(library);
 		for (FrameTechnology::Feature feature : { FrameTechnology::FEATURE_DLSS, FrameTechnology::FEATURE_DLSS_FRAME_GENERATION, FrameTechnology::FEATURE_REFLEX }) {
 			info[feature] = vformat("Streamline could not start (error %d).", (int)result);
 		}
 	}
+#endif // WINDOWS_ENABLED
 }
 
 void FrameTechnologyVulkan::_unload_streamline() {
@@ -414,7 +477,7 @@ void FrameTechnologyVulkan::_upscale_dlss(VkCommandBuffer p_command_buffer, cons
 /********************/
 
 struct FrameTechnologyVulkan::FidelityFX {
-	HMODULE library = nullptr;
+	LibraryHandle library = nullptr;
 	PfnFfxCreateContext create_context = nullptr;
 	PfnFfxDestroyContext destroy_context = nullptr;
 	PfnFfxConfigure configure = nullptr;
@@ -441,7 +504,7 @@ struct FrameTechnologyVulkan::FidelityFX {
 };
 
 static void _fidelityfx_message(uint32_t p_type, const wchar_t *p_message) {
-	const String message = String::utf16((const char16_t *)p_message).strip_edges();
+	const String message = String(p_message).strip_edges();
 	if (p_type == FFX_API_MESSAGE_TYPE_ERROR) {
 		ERR_PRINT("FidelityFX: " + message);
 	} else {
@@ -450,31 +513,31 @@ static void _fidelityfx_message(uint32_t p_type, const wchar_t *p_message) {
 }
 
 void FrameTechnologyVulkan::_load_fidelityfx() {
-	const HMODULE library = _load_library("amd_fidelityfx_loader_vk.dll");
+	const LibraryHandle library = _load_library(FIDELITYFX_LIBRARY);
 	if (!library) {
-		info[FrameTechnology::FEATURE_FSR] = "amd_fidelityfx_loader_vk.dll is missing next to the executable.";
+		info[FrameTechnology::FEATURE_FSR] = String(FIDELITYFX_LIBRARY) + " is missing next to the executable.";
 		info[FrameTechnology::FEATURE_FSR_FRAME_GENERATION] = info[FrameTechnology::FEATURE_FSR];
 		return;
 	}
 	ffx = memnew(FidelityFX);
 	ffx->library = library;
-	ffx->create_context = (PfnFfxCreateContext)(void *)GetProcAddress(library, "ffxCreateContext");
-	ffx->destroy_context = (PfnFfxDestroyContext)(void *)GetProcAddress(library, "ffxDestroyContext");
-	ffx->configure = (PfnFfxConfigure)(void *)GetProcAddress(library, "ffxConfigure");
-	ffx->query = (PfnFfxQuery)(void *)GetProcAddress(library, "ffxQuery");
-	ffx->dispatch = (PfnFfxDispatch)(void *)GetProcAddress(library, "ffxDispatch");
+	ffx->create_context = (PfnFfxCreateContext)_library_function(library, "ffxCreateContext");
+	ffx->destroy_context = (PfnFfxDestroyContext)_library_function(library, "ffxDestroyContext");
+	ffx->configure = (PfnFfxConfigure)_library_function(library, "ffxConfigure");
+	ffx->query = (PfnFfxQuery)_library_function(library, "ffxQuery");
+	ffx->dispatch = (PfnFfxDispatch)_library_function(library, "ffxDispatch");
 	if (!ffx->create_context || !ffx->destroy_context || !ffx->configure || !ffx->query || !ffx->dispatch) {
-		info[FrameTechnology::FEATURE_FSR] = "amd_fidelityfx_loader_vk.dll does not fit this engine.";
+		info[FrameTechnology::FEATURE_FSR] = String(FIDELITYFX_LIBRARY) + " does not fit this engine.";
 		memdelete(ffx);
 		ffx = nullptr;
-		FreeLibrary(library);
+		_free_library(library);
 		return;
 	}
 	ffx->device.vkDevice = device;
 	ffx->device.vkPhysicalDevice = physical_device;
 	// FSR talks to Vulkan itself, past Streamline. The device is the same.
-	const HMODULE vulkan = GetModuleHandleW(L"vulkan-1.dll");
-	const PFN_vkGetDeviceProcAddr plain = vulkan ? (PFN_vkGetDeviceProcAddr)(void *)GetProcAddress(vulkan, "vkGetDeviceProcAddr") : nullptr;
+	const LibraryHandle vulkan = _vulkan_library();
+	const PFN_vkGetDeviceProcAddr plain = vulkan ? (PFN_vkGetDeviceProcAddr)_library_function(vulkan, "vkGetDeviceProcAddr") : nullptr;
 	ffx->device.vkDeviceProcAddr = plain ? plain : vkGetDeviceProcAddr;
 
 	uint64_t ids[8] = {};
@@ -495,6 +558,9 @@ void FrameTechnologyVulkan::_load_fidelityfx() {
 		info[FrameTechnology::FEATURE_FSR] = vformat("No version of FSR runs on this GPU (error %d).", result);
 	}
 
+#ifndef WINDOWS_ENABLED
+	info[FrameTechnology::FEATURE_FSR_FRAME_GENERATION] = "Only on Windows so far.";
+#else
 	count = std_size(ids);
 	versions.createDescType = FFX_API_CREATE_CONTEXT_DESC_TYPE_FRAMEGENERATION;
 	if (extra_queues.size() < 3) {
@@ -505,6 +571,7 @@ void FrameTechnologyVulkan::_load_fidelityfx() {
 	} else {
 		info[FrameTechnology::FEATURE_FSR_FRAME_GENERATION] = "Does not run on this GPU.";
 	}
+#endif // WINDOWS_ENABLED
 }
 
 void FrameTechnologyVulkan::_unload_fidelityfx() {
@@ -516,7 +583,7 @@ void FrameTechnologyVulkan::_unload_fidelityfx() {
 			ffx->destroy_context(&upscaler.value, nullptr);
 		}
 	}
-	FreeLibrary(ffx->library);
+	_free_library(ffx->library);
 	memdelete(ffx);
 	ffx = nullptr;
 }
@@ -844,9 +911,10 @@ void FrameTechnologyVulkan::generate_nothing() {
 /********************/
 
 uint32_t FrameTechnologyVulkan::get_extra_queues(VkPhysicalDevice p_physical_device, uint32_t p_family) {
+#ifdef WINDOWS_ENABLED // Only frame generation needs them.
 	if (!extra_queues_chosen) {
 		extra_queues_chosen = true;
-		if (!FileAccess::exists(OS::get_singleton()->get_executable_path().get_base_dir().path_join("amd_fidelityfx_loader_vk.dll"))) {
+		if (!FileAccess::exists(_library_path(FIDELITYFX_LIBRARY))) {
 			return 0;
 		}
 		uint32_t count = 0;
@@ -881,6 +949,7 @@ uint32_t FrameTechnologyVulkan::get_extra_queues(VkPhysicalDevice p_physical_dev
 			extra_queues.clear();
 		}
 	}
+#endif
 	uint32_t result = 0;
 	for (const ExtraQueue &queue : extra_queues) {
 		result += queue.family == p_family ? 1 : 0;

@@ -157,7 +157,7 @@ bool FrameTechnology::is_supported(Feature p_feature) {
 
 String FrameTechnology::get_feature_info(Feature p_feature) {
 	ERR_FAIL_INDEX_V(p_feature, FEATURE_MAX, String());
-	return singleton && singleton->backend ? singleton->backend->get_feature_info(p_feature) : String("Needs the Vulkan driver on Windows.");
+	return singleton && singleton->backend ? singleton->backend->get_feature_info(p_feature) : String("Needs the Vulkan driver on Windows or Linux.");
 }
 
 void FrameTechnology::set_dlss_preset(int p_preset) {

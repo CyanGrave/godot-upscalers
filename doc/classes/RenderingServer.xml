@@ -5439,7 +5439,7 @@
 			Use NVIDIA DLSS for the 3D buffer. With a scale of [code]1.0[/code] it is DLAA. Falls back to the latest FSR where it is not supported. Only available in the Forward+ renderer with Vulkan on Windows.
 		</constant>
 		<constant name="VIEWPORT_SCALING_3D_MODE_FSR_LATEST" value="7" enum="ViewportScaling3DMode">
-			Use the best version of AMD FSR this GPU can run, FSR 3.1 or 4. With a scale of [code]1.0[/code] it is anti-aliasing only. Falls back to FSR 2 where it is not supported. Only available in the Forward+ renderer with Vulkan on Windows.
+			Use the best version of AMD FSR this GPU can run, FSR 3.1 or 4. With a scale of [code]1.0[/code] it is anti-aliasing only. Falls back to FSR 2 where it is not supported. Only available in the Forward+ renderer with Vulkan on Windows and Linux. On Linux it is FSR 3.1.
 		</constant>
 		<constant name="VIEWPORT_SCALING_3D_MODE_MAX" value="8" enum="ViewportScaling3DMode">
 			Represents the size of the [enum ViewportScaling3DMode] enum.

@@ -5,7 +5,7 @@
 	</brief_description>
 	<description>
 		NVIDIA DLSS and AMD FSR are chosen for each viewport with [member Viewport.scaling_3d_mode] and [member Viewport.scaling_3d_scale]. Everything else is here. The methods are static, so C# reaches them without new bindings: [code]ClassDB.ClassCallStatic("FrameTechnology", "is_supported", 0)[/code].
-		The libraries of NVIDIA and AMD have to lie next to the executable. Only available with the Vulkan driver on Windows and the Forward+ renderer, and not in the editor itself.
+		The libraries of NVIDIA and AMD have to lie next to the executable. Only available with the Vulkan driver and the Forward+ renderer, and not in the editor itself. On Linux there is only FSR, without frame generation.
 	</description>
 	<tutorials>
 	</tutorials>

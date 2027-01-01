@@ -1,0 +1,10 @@
+{
+	global:
+		ffxConfigure;
+		ffxCreateContext;
+		ffxDestroyContext;
+		ffxDispatch;
+		ffxQuery;
+	local:
+		*;
+};

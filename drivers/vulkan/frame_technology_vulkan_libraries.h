@@ -12,11 +12,21 @@
 #pragma GCC system_header
 #endif
 
+#ifndef _WIN32
+// Only Microsoft has this. The functions are loaded by name anyway.
+#define __declspec(m_attribute)
+#endif
+
 #include <thirdparty/fidelityfx/api/include/ffx_api.h>
 #include <thirdparty/fidelityfx/api/include/vk/ffx_api_vk.h>
 #include <thirdparty/fidelityfx/framegeneration/include/ffx_framegeneration.h>
 #include <thirdparty/fidelityfx/framegeneration/include/vk/ffx_api_framegeneration_vk.h>
 #include <thirdparty/fidelityfx/upscalers/include/ffx_upscale.h>
+
+#ifndef _WIN32
+#undef __declspec
+#endif
+
 #include <thirdparty/streamline/include/sl.h>
 #include <thirdparty/streamline/include/sl_consts.h>
 #include <thirdparty/streamline/include/sl_dlss.h>

@@ -39,6 +39,7 @@
 #include "core/string/regex.h"
 #include "main/main.h"
 #include "servers/display/display_server.h"
+#include "servers/rendering/frame_technology.h"
 #include "servers/rendering/rendering_server.h"
 
 #ifdef SDL_ENABLED
@@ -991,6 +992,9 @@ void OS_LinuxBSD::run() {
 	while (true) {
 		GodotProfileFrameMark;
 		GodotProfileZone("OS_LinuxBSD::run");
+		if (FrameTechnology::get_singleton()) {
+			FrameTechnology::get_singleton()->frame_begin();
+		}
 		DisplayServer::get_singleton()->process_events(); // get rid of pending events
 #ifdef SDL_ENABLED
 		if (joypad_sdl) {

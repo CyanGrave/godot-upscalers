@@ -46,6 +46,7 @@ Godot 4.8 can show HDR, but only as 16 bit scRGB, which DLSS frame generation re
 - The picture is `color_upscaled` in `render_buffers`, at full size. Without a temporal upscaler it is the normal color texture. Depth and motion vectors keep the smaller size.
 - C# with the normal SDK does not know the name: use `(EffectCallbackTypeEnum)5`, after asking `ClassDB` whether the constant exists.
 - NVIDIA asks for half the motion blur while frame generation is on.
+- **Motion vectors with FSR 2:** Godot only stores those of moving objects and marks all other pixels with (-1, -1). An effect that takes them for real motion smears the whole picture, even with a still camera. Work them out from depth and camera first, as `fill` in `motion_blur.glsl` of Penguin Snowdown does. DLSS and the latest FSR get complete ones.
 
 ## Still open: multi frame generation
 
@@ -88,6 +89,11 @@ All of this only exists on Windows. The goal is a native Linux version, without 
 | Reflex | Probably with `VK_NV_low_latency2` |
 | HDR | Only with Wayland. Its code in Godot announces linear sRGB, which has to fit to HDR10 |
 
+**Sources:** [DLSS SDK](https://github.com/NVIDIA/DLSS) (`lib/Linux_x86_64`), [FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK), for FSR 4 `auz466/fsr4up-vk` and `DuIslingr/ffx-vk-linux` (upscaling only), and `Aurora-Viewer/sl-ngx`, which puts the DLSS SDK behind the interface of Streamline.
+The license of NVIDIA wants to be told before a commercial release. The Legion Go was not in the list of cards for FSR 4 that was found, so expect FSR 3.1 there.
+
+**What FSR gives on Windows, to compare with:** a Radeon 840M gets version 3.1.6, not FSR 4, with frame generation. Measurements are in `plan/TESTING.md` of Penguin Snowdown.
+
 **Steps:**
 
 1. Build FSR 3.1 as a library for Linux. Its shaders are HLSL, so they need a step from DXC to SPIR-V that also makes the headers `*_permutations.h`.
@@ -96,7 +102,9 @@ All of this only exists on Windows. The goal is a native Linux version, without 
 4. Export Penguin Snowdown for Linux with this Godot instead of the normal one (`tools/export.py --linux`). GitHub Actions already build the Linux templates.
 5. Then frame generation. DLSS and Reflex come last, because they need a computer with an NVIDIA card and Linux.
 
-**GitHub Actions:** macOS fails because the newest Vulkan SDK is installed but MoltenVK is not found. That is not caused by this fork.
+**When all of it is tested:** merge `linux-native` into `upscalers-4.8`, which has none of it yet, not even the fixes for GitHub Actions.
+
+**GitHub Actions:** the fix for Windows with GCC (`frame_technology_vulkan_libraries.h`) was not confirmed yet when this was written, so look at the newest run. macOS fails because the newest Vulkan SDK is installed but MoltenVK is not found. That is not caused by this fork.
 
 ## Building
 

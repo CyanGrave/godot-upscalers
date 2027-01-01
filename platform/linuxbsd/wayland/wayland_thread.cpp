@@ -5368,7 +5368,7 @@ void WaylandThread::window_set_color_profile(DisplayServerEnums::WindowID p_wind
 	wp_image_description_creator_params_v1_set_primaries_named(builder, p_profile.named_primary);
 	wp_image_description_creator_params_v1_set_tf_named(builder, p_profile.named_transfer_function);
 
-	if ((cms->supported_render_feature & WP_COLOR_MANAGER_V1_FEATURE_SET_LUMINANCES) > 0) {
+	if ((cms->supported_render_feature & (1 << WP_COLOR_MANAGER_V1_FEATURE_SET_LUMINANCES)) != 0) {
 		uint32_t min_luminance = static_cast<uint32_t>(p_profile.target_min_luminance * 10000);
 		wp_image_description_creator_params_v1_set_luminances(builder, min_luminance, p_profile.target_max_luminance, p_profile.reference_luminance);
 	}

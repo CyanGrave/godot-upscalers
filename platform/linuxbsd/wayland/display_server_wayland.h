@@ -100,6 +100,9 @@ class DisplayServerWayland : public DisplayServer {
 		DisplayServerEnums::WindowMode mode = DisplayServerEnums::WINDOW_MODE_WINDOWED;
 
 		bool hdr_requested = false;
+		// Set by the project. If negative, the values of the compositor are used.
+		float hdr_output_reference_luminance = -1.0f;
+		float hdr_output_max_luminance = -1.0f;
 		WaylandThread::ColorProfile color_profile;
 
 		Callable rect_changed_callback;

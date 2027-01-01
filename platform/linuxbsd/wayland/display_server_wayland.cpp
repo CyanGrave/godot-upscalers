@@ -1559,8 +1559,11 @@ void DisplayServerWayland::_window_update_hdr_state(WindowData &p_window) {
 		}
 
 		if (hdr_desired) {
-			rendering_context->window_set_hdr_output_max_luminance(window_id, p_window.color_profile.target_max_luminance);
-			rendering_context->window_set_hdr_output_reference_luminance(window_id, p_window.color_profile.reference_luminance);
+			// The compositor is always told its own luminances, and the scale below matches them. So values of the project keep their meaning in nits.
+			const float max_luminance = p_window.hdr_output_max_luminance < 0.0f ? p_window.color_profile.target_max_luminance : p_window.hdr_output_max_luminance;
+			const float reference_luminance = p_window.hdr_output_reference_luminance < 0.0f ? p_window.color_profile.reference_luminance : p_window.hdr_output_reference_luminance;
+			rendering_context->window_set_hdr_output_max_luminance(window_id, max_luminance);
+			rendering_context->window_set_hdr_output_reference_luminance(window_id, reference_luminance);
 			rendering_context->window_set_hdr_output_linear_luminance_scale(window_id, p_window.color_profile.target_max_luminance);
 
 			p_window.color_profile.named_primary = WP_COLOR_MANAGER_V1_PRIMARIES_SRGB;
@@ -1647,13 +1650,19 @@ bool DisplayServerWayland::window_is_hdr_output_enabled(DisplayServerEnums::Wind
 
 void DisplayServerWayland::window_set_hdr_output_reference_luminance(const float p_reference_luminance, DisplayServerEnums::WindowID p_window_id) {
 	ERR_FAIL_COND(!windows.has(p_window_id));
-	if (p_reference_luminance >= 0.0f) {
-		ERR_PRINT_ONCE("Manually setting reference white luminance is not supported on Linux devices, as they provide a user-facing brightness setting that directly controls reference white luminance.");
+	WindowData &wd = windows[p_window_id];
+	if (Math::is_equal_approx(wd.hdr_output_reference_luminance, p_reference_luminance)) {
+		return;
 	}
+	wd.hdr_output_reference_luminance = p_reference_luminance;
+
+	_window_update_hdr_state(wd);
+	_send_window_event(DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED, p_window_id);
 }
 
 float DisplayServerWayland::window_get_hdr_output_reference_luminance(DisplayServerEnums::WindowID p_window_id) const {
-	return -1.0;
+	ERR_FAIL_COND_V(!windows.has(p_window_id), -1.0f);
+	return windows[p_window_id].hdr_output_reference_luminance;
 }
 
 float DisplayServerWayland::window_get_hdr_output_current_reference_luminance(DisplayServerEnums::WindowID p_window_id) const {
@@ -1668,13 +1677,19 @@ float DisplayServerWayland::window_get_hdr_output_current_reference_luminance(Di
 
 void DisplayServerWayland::window_set_hdr_output_max_luminance(const float p_max_luminance, DisplayServerEnums::WindowID p_window_id) {
 	ERR_FAIL_COND(!windows.has(p_window_id));
-	if (p_max_luminance >= 0.0f) {
-		ERR_PRINT_ONCE("Manually setting max luminance is not supported on Linux devices as they provide a built-in method of calibrating max luminance without the need for additional apps or tools.");
+	WindowData &wd = windows[p_window_id];
+	if (Math::is_equal_approx(wd.hdr_output_max_luminance, p_max_luminance)) {
+		return;
 	}
+	wd.hdr_output_max_luminance = p_max_luminance;
+
+	_window_update_hdr_state(wd);
+	_send_window_event(DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED, p_window_id);
 }
 
 float DisplayServerWayland::window_get_hdr_output_max_luminance(DisplayServerEnums::WindowID p_window_id) const {
-	return -1.0;
+	ERR_FAIL_COND_V(!windows.has(p_window_id), -1.0f);
+	return windows[p_window_id].hdr_output_max_luminance;
 }
 
 float DisplayServerWayland::window_get_hdr_output_current_max_luminance(DisplayServerEnums::WindowID p_window_id) const {
@@ -2144,6 +2159,7 @@ void DisplayServerWayland::process_events() {
 		if (color_profile_msg.is_valid()) {
 			WindowData &wd = windows[color_profile_msg->id];
 			wd.color_profile = color_profile_msg->color_profile;
+			print_verbose(vformat("HDR screen: peak %.0f nits, white %.0f, black %.4f, as the compositor reports them.", wd.color_profile.target_max_luminance, wd.color_profile.reference_luminance, wd.color_profile.target_min_luminance));
 
 			_window_update_hdr_state(wd);
 			_send_window_event(DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED, wd.id);

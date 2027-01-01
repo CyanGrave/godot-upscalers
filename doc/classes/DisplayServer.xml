@@ -2456,7 +2456,7 @@
 			<param index="1" name="window_id" type="int" default="0" />
 			<description>
 				Sets the maximum luminance in nits (cd/m²) for HDR output by the window specified by [param window_id]. If [param max_luminance] is negative, the window uses the screen's maximum luminance that is reported by the operating system. By default, this luminance is set to [code]1000.0[/code] on Windows. It may be exposed through in-game settings to allow the player to correct an inaccurate maximum luminance reported by the operating system. See also [method window_get_hdr_output_current_max_luminance] and [method window_get_hdr_output_max_luminance].
-				[b]Note:[/b] This method is only implemented on macOS and Windows. Other platforms will always use the screen's maximum luminance that is reported by the operating system.
+				[b]Note:[/b] This method is only implemented on Linux (Wayland), macOS, and Windows. Other platforms will always use the screen's maximum luminance that is reported by the operating system.
 			</description>
 		</method>
 		<method name="window_set_hdr_output_reference_luminance">
@@ -2465,7 +2465,7 @@
 			<param index="1" name="window_id" type="int" default="0" />
 			<description>
 				Sets the reference white luminance in nits (cd/m²) for HDR output by the window specified by [param window_id]. If [param reference_luminance] is negative, the window automatically adjusts to the brightness set by the operating system. By default, this luminance is set to [code]320.0[/code] on Windows. It may be exposed as an "HDR Brightness" in-game setting to allow the player to adjust the brightness of their game, independently of their device settings. See also [method window_get_hdr_output_current_reference_luminance] and [method window_get_hdr_output_reference_luminance].
-				[b]Note:[/b] This method is only implemented on Windows. Other platforms will always use the reference luminance that is reported by the operating system.
+				[b]Note:[/b] This method is only implemented on Linux (Wayland) and Windows. Other platforms will always use the reference luminance that is reported by the operating system.
 			</description>
 		</method>
 		<method name="window_set_icon">

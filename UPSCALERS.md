@@ -63,17 +63,16 @@ Details are in chapters 6.2 and 6.3 of `ProgrammingGuideDLSS_G.md` in the Stream
 
 ## Still open: HDR on laptops
 
-The translation of nits (see HDR10) is measured at 100 % brightness of one laptop: a Radeon 840M with Windows 11, where the brightest spots arrive with 118 to 123 of 123 nits.
+The translation of nits (see HDR10) works on one laptop, a Radeon 840M with Windows 11. At 100 % brightness the brightest spots arrive with 118 to 123 of 123 nits. Lower brightness and the switch for absolute nits were only judged by eye, and looked right.
 
-1. **Brightness changes while a game runs:** not tested. The engine relies on Windows to tell about them (`_winrt_adv_color_info_cb`). If the picture is suddenly blown out or stays dark, Windows does not, and it has to ask every second or so.
-   `--verbose` prints a line `HDR screen: ...` each time it is told.
-2. **Below 100 %:** `FrameTechnology.set_hdr_absolute_nits` off has to make the picture darker, on has to keep its brightness, both without flat white snow.
-3. **Full brightness** is taken to be where a white picture of the panel is 80 nits for Windows. True on that laptop, not known for others.
-4. **Windows 10 and separate monitors:** nothing should be translated there. Not tested with this code.
+1. **Other laptops:** full brightness is taken to be where a white picture of the panel is 80 nits for Windows. True on that laptop, not known for others.
+2. **Windows 10 and separate monitors:** nothing should be translated there. Not tested with this code.
+
+If a picture is suddenly blown out or stays dark after the brightness was changed, Windows did not tell the engine (`_winrt_adv_color_info_cb`), and it has to ask every second or so. `--verbose` prints a line `HDR screen: ...` each time it is told.
 
 ## Still open: Linux and SteamOS
 
-All of this only exists on Windows. The goal is a native Linux version, without Proton, for SteamOS and Linux in general. The work happens in the branch `linux-native`. So far it has the fixes for GitHub Actions and the HDR of integrated AMD graphics, but nothing for Linux yet.
+All of this only exists on Windows. The goal is a native Linux version, without Proton, for SteamOS and Linux in general. The work happens in the branch `linux-native`, which has nothing for Linux yet.
 
 **First find out if it is worth it:** Penguin Snowdown has FSR 2 in every Godot now. Compare 100 %, simple at 65 % and FSR 2 at 65 % on a Lenovo Legion Go (first generation, SteamOS). If the dips below 60 fps stay, the processor is the limit and a better upscaler does not help.
 
@@ -102,9 +101,7 @@ The license of NVIDIA wants to be told before a commercial release. The Legion G
 4. Export Penguin Snowdown for Linux with this Godot instead of the normal one (`tools/export.py --linux`). GitHub Actions already build the Linux templates.
 5. Then frame generation. DLSS and Reflex come last, because they need a computer with an NVIDIA card and Linux.
 
-**When all of it is tested:** merge `linux-native` into `upscalers-4.8`, which has none of it yet, not even the fixes for GitHub Actions.
-
-**GitHub Actions:** the fix for Windows with GCC (`frame_technology_vulkan_libraries.h`) was not confirmed yet when this was written, so look at the newest run. macOS fails because the newest Vulkan SDK is installed but MoltenVK is not found. That is not caused by this fork.
+**GitHub Actions:** everything passes except macOS, which fails because the newest Vulkan SDK is installed but MoltenVK is not found. That is not caused by this fork.
 
 ## Building
 

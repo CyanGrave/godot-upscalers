@@ -29,6 +29,11 @@ runs:
         ref: ${{ inputs.godot-cpp-branch }}
         path: godot-cpp
 
+    # The library is linked with a single command that lists every file. With the long path of this repository it exceeds the limit of Linux.
+    - name: Move to a short path
+      shell: sh
+      run: mv godot-cpp /tmp/godot-cpp
+
     - name: Extract API
       shell: sh
       run: ${{ inputs.bin }} --headless --dump-gdextension-interface --dump-extension-api
@@ -37,4 +42,4 @@ runs:
       shell: sh
       env:
         SCONS_CACHE: ${{ inputs.scons-cache }}
-      run: scons --directory=./godot-cpp/test "gdextension_dir=${{ github.workspace }}" ${{ inputs.scons-flags }}
+      run: scons --directory=/tmp/godot-cpp/test "gdextension_dir=${{ github.workspace }}" ${{ inputs.scons-flags }}

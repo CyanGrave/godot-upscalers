@@ -22,8 +22,8 @@ Godot 4.8 can show HDR, but only as 16 bit scRGB, which DLSS frame generation re
 - **Windows 10:** the normal Godot only finds out about HDR there with Direct3D 12. This fork asks DXGI itself, so it also works with Vulkan.
 - **Paper white and peak** in nits: `DisplayServer.window_set_hdr_output_reference_luminance` and `window_set_hdr_output_max_luminance`. The defaults are 320 and 1000, -1 takes the values of Windows.
 - **Black** in nits: `FrameTechnology.set_hdr_black_luminance`, for screens that swallow the darkest shades.
-- **Brightness of 3D:** `FrameTechnology.set_hdr_scene_brightness`, a factor on top of the SDR look. Only the brightest shades bend towards the peak, 2D stays at paper white. `set_hdr_scene_contrast` and `set_hdr_scene_saturation` go with it. Strong colours may leave the SDR range (Rec. 709). Forward+ only.
-- **Defaults:** tuned by eye in Penguin Snowdown, a bright and colourful game. HDR looked muted with the values of SDR. A dark or realistic game may want less.
+- **Brightness of 3D:** `FrameTechnology.set_hdr_scene_brightness`, a factor on top of the SDR look. Only the brightest shades bend towards the peak, 2D stays at paper white. `set_hdr_scene_contrast` and `set_hdr_scene_saturation` go with it. Strong colors may leave the SDR range (Rec. 709). Forward+ only.
+- **Defaults:** tuned by eye in Penguin Snowdown, a bright and colorful game. HDR looked muted with the values of SDR. A dark or realistic game may want less.
 
   | What | Default | Neutral |
   |---|---|---|
@@ -32,8 +32,8 @@ Godot 4.8 can show HDR, but only as 16 bit scRGB, which DLSS frame generation re
   | `set_hdr_scene_contrast` | 1.2 | 1 |
   | `set_hdr_scene_saturation` | 1.3 | 1 |
 
-- **2D needs the game's help:** white in 2D is paper white, which looks grey in front of the brighter 3D. Brighten it with `modulate`, in HDR only. Good values were 640 nits for HUD and menus, with a slider of their own, and the brightness of the scene for comic words and the crosshair.
-- **Test pictures for a calibration** need the whole range: set black to 0 and the maximum to 10000 while they are shown. A 2D colour of `nits / paper white` (linear) leaves the screen with that many nits.
+- **2D needs the game's help:** white in 2D is paper white, which looks gray in front of the brighter 3D. Brighten it with `modulate`, in HDR only. Good values were 640 nits for HUD and menus, with a slider of their own, and the brightness of the scene for comic words and the crosshair.
+- **Test pictures for a calibration** need the whole range: set black to 0 and the maximum to 10000 while they are shown. A 2D color of `nits / paper white` (linear) leaves the screen with that many nits.
 - **Filmic tonemapper:** in the normal Godot it ends at paper white. Here it looks the same as in SDR, and only highlights rise up to the peak. ACES still ends at paper white.
 - Frame generation gets the 3D picture in exactly the format of the window. Both use `shaders/hdr10_inc.glsl`, so they cannot differ.
 
@@ -41,7 +41,7 @@ Godot 4.8 can show HDR, but only as 16 bit scRGB, which DLSS frame generation re
 
 `CompositorEffect` has one more place: `EFFECT_CALLBACK_TYPE_POST_UPSCALE` (5), after DLSS, FSR or TAA and before glow and tonemapping. NVIDIA and AMD want motion blur there, because the upscalers need a sharp picture that fits to its motion vectors.
 
-- The picture is `color_upscaled` in `render_buffers`, at full size. Without a temporal upscaler it is the normal colour texture. Depth and motion vectors keep the smaller size.
+- The picture is `color_upscaled` in `render_buffers`, at full size. Without a temporal upscaler it is the normal color texture. Depth and motion vectors keep the smaller size.
 - C# with the normal SDK does not know the name: use `(EffectCallbackTypeEnum)5`, after asking `ClassDB` whether the constant exists.
 - NVIDIA asks for half the motion blur while frame generation is on.
 
@@ -64,7 +64,7 @@ Details are in chapters 6.2 and 6.3 of `ProgrammingGuideDLSS_G.md` in the Stream
     misc/upscalers/libraries.sh FOLDER
 
 Both are made for a folder with this repository in `godot`, and `sdk` with LLVM-MinGW, Streamline 2.14 and the FidelityFX SDK 2.4 next to it. They belong into `scripts` there.
-The second one copies the libraries and their licences next to an executable. They are never part of this repository.
+The second one copies the libraries and their licenses next to an executable. They are never part of this repository.
 
 ## Where it is
 

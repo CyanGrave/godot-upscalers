@@ -129,7 +129,9 @@
 #endif // XR_DISABLED
 
 ShaderTypes *shader_types = nullptr;
+#ifdef RD_ENABLED
 static FrameTechnology *frame_technology = nullptr;
+#endif // RD_ENABLED
 
 #ifndef PHYSICS_2D_DISABLED
 static PhysicsServer2D *_create_dummy_physics_server_2d() {
@@ -160,8 +162,10 @@ void register_server_types() {
 
 	shader_types = memnew(ShaderTypes);
 
+#ifdef RD_ENABLED
 	GDREGISTER_ABSTRACT_CLASS(FrameTechnology);
 	frame_technology = memnew(FrameTechnology);
+#endif // RD_ENABLED
 
 	GDREGISTER_CLASS(TextServerManager);
 	GDREGISTER_ABSTRACT_CLASS(TextServer);
@@ -420,7 +424,9 @@ void register_server_singletons() {
 	Engine::get_singleton()->add_singleton(Engine::Singleton("CameraServer", CameraServer::get_singleton(), "CameraServer"));
 	Engine::get_singleton()->add_singleton(Engine::Singleton("DisplayServer", DisplayServer::get_singleton(), "DisplayServer"));
 	Engine::get_singleton()->add_singleton(Engine::Singleton("NativeMenu", NativeMenu::get_singleton(), "NativeMenu"));
+#ifdef RD_ENABLED
 	Engine::get_singleton()->add_singleton(Engine::Singleton("FrameTechnology", frame_technology, "FrameTechnology"));
+#endif // RD_ENABLED
 	Engine::get_singleton()->add_singleton(Engine::Singleton("RenderingServer", RenderingServer::get_singleton(), "RenderingServer"));
 #ifndef NAVIGATION_2D_DISABLED
 	Engine::get_singleton()->add_singleton(Engine::Singleton("NavigationServer2D", NavigationServer2D::get_singleton(), "NavigationServer2D"));

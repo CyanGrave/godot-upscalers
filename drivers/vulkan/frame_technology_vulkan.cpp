@@ -20,6 +20,7 @@
 
 GODOT_CLANG_WARNING_PUSH
 GODOT_CLANG_WARNING_IGNORE("-Weverything")
+GODOT_GCC_WARNING_PUSH_AND_IGNORE("-Wdeprecated-declarations") // sl_dlss.h initializes its own deprecated member.
 #include <thirdparty/streamline/include/sl.h>
 #include <thirdparty/streamline/include/sl_consts.h>
 #include <thirdparty/streamline/include/sl_dlss.h>
@@ -32,6 +33,7 @@ GODOT_CLANG_WARNING_IGNORE("-Weverything")
 #include <thirdparty/fidelityfx/framegeneration/include/ffx_framegeneration.h>
 #include <thirdparty/fidelityfx/framegeneration/include/vk/ffx_api_framegeneration_vk.h>
 #include <thirdparty/fidelityfx/upscalers/include/ffx_upscale.h>
+GODOT_GCC_WARNING_POP
 GODOT_CLANG_WARNING_POP
 
 // The GPU works on at most this many frames at once. Freed resources wait that long.
@@ -558,20 +560,20 @@ void FrameTechnologyVulkan::_upscale_fsr(VkCommandBuffer p_command_buffer, const
 		create.maxRenderSize = { (uint32_t)camera.internal_size.width, (uint32_t)camera.internal_size.height };
 		create.maxUpscaleSize = { (uint32_t)camera.target_size.width, (uint32_t)camera.target_size.height };
 		create.fpMessage = &_fidelityfx_message;
-		ffxContext context = nullptr;
-		const ffxReturnCode_t result = ffx->create_context(&context, &create.header, nullptr);
+		ffxContext upscaler = nullptr;
+		const ffxReturnCode_t result = ffx->create_context(&upscaler, &create.header, nullptr);
 		if (result != FFX_API_RETURN_OK) {
 			ERR_PRINT(vformat("FSR could not start for %s to %s (error %d).", camera.internal_size, camera.target_size, result));
-			context = nullptr;
+			upscaler = nullptr;
 		} else {
 			ffxQueryGetProviderVersion provider = {};
 			provider.header.type = FFX_API_QUERY_DESC_TYPE_GET_PROVIDER_VERSION;
-			if (ffx->query(&context, &provider.header) == FFX_API_RETURN_OK && provider.versionName) {
+			if (ffx->query(&upscaler, &provider.header) == FFX_API_RETURN_OK && provider.versionName) {
 				info[FrameTechnology::FEATURE_FSR] = String::utf8(provider.versionName);
 			}
 			print_verbose(vformat("FSR: view %d, %s to %s, version %s.", p_job.context, camera.internal_size, camera.target_size, info[FrameTechnology::FEATURE_FSR]));
 		}
-		found = ffx->upscalers.insert(p_job.context, context);
+		found = ffx->upscalers.insert(p_job.context, upscaler);
 	}
 	if (!found->value) {
 		return;
@@ -1094,13 +1096,13 @@ void FrameTechnologyVulkan::_free_retired(bool p_all) {
 			i++;
 			continue;
 		}
-		const uint32_t context = retired[i].context;
-		if (sl && sl->dlss_modes.has(context)) {
-			sl->free_resources(sl::kFeatureDLSS, sl::ViewportHandle(context));
-			sl->dlss_modes.erase(context);
+		const uint32_t context_id = retired[i].context;
+		if (sl && sl->dlss_modes.has(context_id)) {
+			sl->free_resources(sl::kFeatureDLSS, sl::ViewportHandle(context_id));
+			sl->dlss_modes.erase(context_id);
 		}
 		if (ffx) {
-			HashMap<uint32_t, ffxContext>::Iterator found = ffx->upscalers.find(context);
+			HashMap<uint32_t, ffxContext>::Iterator found = ffx->upscalers.find(context_id);
 			if (found) {
 				if (found->value) {
 					ffx->destroy_context(&found->value, nullptr);

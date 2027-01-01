@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies the NVIDIA and AMD libraries next to an executable: libraries.sh FOLDER
-# They are not part of any Git repository. Their licence texts have to be shipped with a game.
+# They are not part of any Git repository. Their license texts have to be shipped with a game.
 set -e
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 TO="${1:-$HERE/godot/bin}"

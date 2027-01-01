@@ -1023,7 +1023,10 @@ bool FrameTechnologyVulkan::swap_chain_create(uint32_t p_queue_family, const VkS
 	*r_swap_chain = VK_NULL_HANDLE;
 	VkBool32 can_present = VK_FALSE;
 	vkGetPhysicalDeviceSurfaceSupportKHR(physical_device, extra_queues[1].family, p_create_info.surface, &can_present);
-	ffxReturnCode_t result = can_present ? ffx->create_context(&ffx->swap_chain_context, &create.header, nullptr) : FFX_API_RETURN_ERROR;
+	ffxReturnCode_t result = FFX_API_RETURN_ERROR;
+	if (can_present) {
+		result = ffx->create_context(&ffx->swap_chain_context, &create.header, nullptr);
+	}
 	if (result == FFX_API_RETURN_OK) {
 		ffx->functions = {};
 		ffx->functions.header.type = FFX_API_QUERY_DESC_TYPE_FGSWAPCHAIN_FUNCTIONS_VK;

@@ -31,7 +31,9 @@ The translation of nits works on one laptop, a Radeon 840M with Windows 11. At 1
 1. **Other laptops:** full brightness is taken to be where a white picture of the panel is 80 nits for Windows. True on that laptop, not known for others.
 2. **Windows 10 and separate monitors:** nothing should be translated there. Not tested with this code.
 
-If a picture is suddenly blown out or stays dark after the brightness was changed, Windows did not tell the engine (`_winrt_adv_color_info_cb`), and it has to ask every second or so. `--verbose` prints a line `HDR screen: ...` each time it is told.
+The opposite was seen in tests too: an HDR picture that looks washed out.
+
+Windows does not always tell the engine at once that the brightness was changed (`_winrt_adv_color_info_cb`). Seen on that laptop, where it was not a problem. If a picture ever stays blown out or dark, the engine has to ask every second or so. `--verbose` prints a line `HDR screen: ...` each time it is told.
 
 ## Still open: HDR on Linux
 

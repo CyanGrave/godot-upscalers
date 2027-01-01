@@ -4,9 +4,9 @@
 /* Part of godot-upscalers, a fork of Godot Engine. Same license (MIT).   */
 /**************************************************************************/
 
-// Included before every file of AMD's source. What only the compiler and the C library of Microsoft know.
-
 #pragma once
+
+// Included before every file of AMD's source. What only the compiler and the C library of Microsoft know.
 
 // AMD forgot these.
 #include <cmath>

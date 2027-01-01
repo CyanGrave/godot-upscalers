@@ -152,7 +152,9 @@ def build(dxc, sdk, effect, pool):
     for part in parts:
         with open(os.path.join(sdk, folder, "internal", f"ffx_{part}_shaderblobs.cpp")) as file:
             source = file.read()
-        macro = re.search(r"#define POPULATE_PERMUTATION_KEY.*?\n\n|#define POPULATE_PERMUTATION_KEY.*?;\s*\n(?!key)", source, re.S)
+        macro = re.search(
+            r"#define POPULATE_PERMUTATION_KEY.*?\n\n|#define POPULATE_PERMUTATION_KEY.*?;\s*\n(?!key)", source, re.S
+        )
         options = list(dict.fromkeys(re.findall(r"key\.(FFX_\w+)", macro.group(0) if macro else "")))
         for name in dict.fromkeys(re.findall(r"#include <(ffx_\w+?)_permutations\.h>", source)):
             base = re.sub(r"(_wave64)?(_16bit)?$", "", name)

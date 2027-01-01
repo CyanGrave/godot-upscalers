@@ -7642,8 +7642,9 @@ bool RenderingDeviceDriverVulkan::has_feature(Features p_feature) {
 #if defined(WINDOWS_ENABLED)
 			// When using a Vulkan swapchain on Windows, some configurations
 			// involving integrated GPU hardware do not function correctly
-			// with HDR output, so only dedicated graphics cards get it.
-			return physical_device_properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU && context_driver->is_colorspace_supported();
+			// with HDR output. Dedicated graphics cards get it, and integrated ones of AMD.
+			// The others, such as Intel, are not tested.
+			return (physical_device_properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU || physical_device_properties.vendorID == RenderingContextDriver::Vendor::VENDOR_AMD) && context_driver->is_colorspace_supported();
 #elif defined(APPLE_EMBEDDED_ENABLED)
 			// HDR output with Vulkan currently does not function correctly on iOS. (Tested on iPhone 13 Pro, iOS 26.3.1(a))
 			return false;

@@ -18,7 +18,8 @@ FSR knows one picture per window, and DLSS at the moment as well (it reports how
 Godot 4.8 can show HDR, but only as 16 bit scRGB, which DLSS frame generation refuses. This fork uses HDR10 (10 bit, Rec. 2020, PQ) instead, with and without frame generation. scRGB is only left as a fallback.
 
 - **Switching it on:** `Window.hdr_output_requested`, as in the normal Godot. HDR has to be on in Windows. Every `SubViewport` also needs `use_hdr_2d`, and SDR should have it off, because it changes how transparent 2D is mixed.
-- **Vulkan on Windows:** the normal Godot has no HDR there, because some computers with integrated graphics have problems with it. This fork allows it on dedicated graphics cards. Laptops with both kinds are not tested.
+- **Vulkan on Windows:** the normal Godot has no HDR there, because some computers with integrated graphics have problems with it. This fork allows it on dedicated graphics cards and on integrated ones of AMD (tested with a Radeon 840M and Windows 11). Other integrated ones, such as Intel, and laptops with both kinds are not tested.
+- **Screens of laptops:** Windows can report a much lower peak than the panel does (123 instead of 617 nits on one), and the picture is cut off near the lower one. The defaults of 320 and 1000 are blown out there. Penguin Snowdown shrinks them with the reported peak (`Hdr.Dim`).
 - **Windows 10:** the normal Godot only finds out about HDR there with Direct3D 12. This fork asks DXGI itself, so it also works with Vulkan.
 - **Paper white and peak** in nits: `DisplayServer.window_set_hdr_output_reference_luminance` and `window_set_hdr_output_max_luminance`. The defaults are 320 and 1000, -1 takes the values of Windows.
 - **Black** in nits: `FrameTechnology.set_hdr_black_luminance`, for screens that swallow the darkest shades.

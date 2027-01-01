@@ -8,7 +8,7 @@
 
 // The headers of NVIDIA and AMD cause warnings, which are errors in the builds of GitHub Actions.
 // As system headers they do not, and our own code keeps all warnings.
-#if defined(__GNUC__)
+#if defined(__GNUC__) || defined(__clang__) // clang-cl is only the second.
 #pragma GCC system_header
 #endif
 

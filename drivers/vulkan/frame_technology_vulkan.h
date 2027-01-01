@@ -16,7 +16,7 @@
 class RenderingDeviceDriverVulkan;
 
 // NVIDIA Streamline (DLSS, frame generation, Reflex) and AMD FidelityFX (FSR), used directly.
-// Their libraries lie next to the executable. On Linux there is only FSR, without frame generation. Whatever is missing or does not run on this GPU is reported as not supported.
+// Their libraries lie next to the executable. On Linux there are only FSR and its frame generation. Whatever is missing or does not run on this GPU is reported as not supported.
 class FrameTechnologyVulkan : public FrameTechnology::Backend {
 	struct Streamline;
 	struct FidelityFX;

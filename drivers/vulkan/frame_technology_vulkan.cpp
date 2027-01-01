@@ -31,7 +31,7 @@ static constexpr uint64_t FRAMES_TO_KEEP = 6;
 // Identifies the engine to NVIDIA's libraries. Not tied to a game and nothing is sent anywhere.
 [[maybe_unused]] static constexpr const char *STREAMLINE_PROJECT_ID = "5c1f1c1e-0c0b-4e39-9a53-7d2f6a4b8e10";
 
-// Only from the folder of the game. FSR for Windows comes from AMD. For Linux it is built from AMD's source (misc/upscalers/fidelityfx).
+// Only from the folder of the game. FSR for Windows comes from AMD. For Linux it is built from our fork of AMD's source (misc/upscalers/fsr_linux.sh).
 #ifdef WINDOWS_ENABLED
 typedef HMODULE LibraryHandle;
 static constexpr const char *FIDELITYFX_LIBRARY = "amd_fidelityfx_loader_vk.dll";

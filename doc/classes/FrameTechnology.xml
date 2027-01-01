@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<class name="FrameTechnology" inherits="Object" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
+<class name="FrameTechnology" inherits="Object" api_type="core" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../class.xsd">
 	<brief_description>
 		DLSS, FSR, frame generation and Reflex, made for split screen.
 	</brief_description>
@@ -29,12 +29,6 @@
 				Returns the kind of frame generation that was chosen.
 			</description>
 		</method>
-		<method name="get_low_latency" qualifiers="static">
-			<return type="int" enum="FrameTechnology.LowLatency" />
-			<description>
-				Returns the Reflex mode that was chosen.
-			</description>
-		</method>
 		<method name="get_hdr_black_luminance" qualifiers="static">
 			<return type="float" />
 			<description>
@@ -57,6 +51,12 @@
 			<return type="float" />
 			<description>
 				Returns the saturation of 3D with HDR output.
+			</description>
+		</method>
+		<method name="get_low_latency" qualifiers="static">
+			<return type="int" enum="FrameTechnology.LowLatency" />
+			<description>
+				Returns the Reflex mode that was chosen.
 			</description>
 		</method>
 		<method name="get_presented_frames" qualifiers="static">

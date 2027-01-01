@@ -168,6 +168,7 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 
 			RenderingServerEnums::ViewportMSAA msaa_3d = p_viewport->msaa_3d;
 
+#ifdef RD_ENABLED
 			const FrameTechnology *frame_technology = FrameTechnology::get_singleton();
 			if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_DLSS && !(frame_technology && frame_technology->is_supported(FrameTechnology::FEATURE_DLSS))) {
 				scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_FSR_LATEST;
@@ -177,6 +178,7 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 				scaling_3d_mode = RSE::VIEWPORT_SCALING_3D_MODE_FSR2;
 				WARN_PRINT_ONCE("The latest FSR is not supported here. Falling back to FSR 2.");
 			}
+#endif // RD_ENABLED
 			if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_DLSS || scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR_LATEST) {
 				// Both need depth and motion of single pixels and smooth the edges themselves.
 				msaa_3d = RSE::VIEWPORT_MSAA_DISABLED;

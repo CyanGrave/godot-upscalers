@@ -18,22 +18,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
-GODOT_CLANG_WARNING_PUSH
-GODOT_CLANG_WARNING_IGNORE("-Weverything")
-GODOT_GCC_WARNING_PUSH_AND_IGNORE("-Wdeprecated-declarations") // sl_dlss.h initializes its own deprecated member.
-#include <thirdparty/fidelityfx/api/include/ffx_api.h>
-#include <thirdparty/fidelityfx/api/include/vk/ffx_api_vk.h>
-#include <thirdparty/fidelityfx/framegeneration/include/ffx_framegeneration.h>
-#include <thirdparty/fidelityfx/framegeneration/include/vk/ffx_api_framegeneration_vk.h>
-#include <thirdparty/fidelityfx/upscalers/include/ffx_upscale.h>
-#include <thirdparty/streamline/include/sl.h>
-#include <thirdparty/streamline/include/sl_consts.h>
-#include <thirdparty/streamline/include/sl_dlss.h>
-#include <thirdparty/streamline/include/sl_dlss_g.h>
-#include <thirdparty/streamline/include/sl_pcl.h>
-#include <thirdparty/streamline/include/sl_reflex.h>
-GODOT_GCC_WARNING_POP
-GODOT_CLANG_WARNING_POP
+// After windows.h, which they need.
+#include "drivers/vulkan/frame_technology_vulkan_libraries.h"
 
 // The GPU works on at most this many frames at once. Freed resources wait that long.
 static constexpr uint64_t FRAMES_TO_KEEP = 6;

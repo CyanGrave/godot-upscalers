@@ -183,7 +183,7 @@ repos:
         files: \.(c|h|cpp|hpp|cc|hh|cxx|hxx|m|mm|inc|java)$
         exclude: |
           (?x)^(
-            drivers/vulkan/frame_technology_vulkan\.(cpp|h)|
+            drivers/vulkan/frame_technology_vulkan(_libraries)?\.(cpp|h)|
             servers/rendering/frame_technology\.(cpp|h)|
             core/math/bvh_.*\.inc|
             platform/(?!android|ios|linuxbsd|macos|visionos|web|windows)\w+/.*|

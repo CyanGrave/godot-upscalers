@@ -63,8 +63,25 @@ Details are in chapters 6.2 and 6.3 of `ProgrammingGuideDLSS_G.md` in the Stream
     misc/upscalers/build.sh editor|template_release|template_debug
     misc/upscalers/libraries.sh FOLDER
 
-Both are made for a folder with this repository in `godot`, and `sdk` with LLVM-MinGW, Streamline 2.14 and the FidelityFX SDK 2.4 next to it. They belong into `scripts` there.
-The second one copies the libraries and their licenses next to an executable. They are never part of this repository.
+Both are made for a folder, here called `Engine`, and belong into `Engine/scripts`. Nothing has to be installed:
+
+| In `Engine` | What |
+|---|---|
+| `godot` | this repository, or a link to it (`New-Item -ItemType Junction`). The path must not have spaces |
+| `sdk/llvm-mingw` | [LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases), `ucrt-x86_64` |
+| `sdk/venv` | a Python environment with `scons` |
+| `sdk/streamline` | [Streamline](https://github.com/NVIDIA-RTX/Streamline/releases) 2.14.16, the same version as the headers in `thirdparty/streamline` |
+| `sdk/fidelityfx` | [FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) 2.4, of which only `Kits/FidelityFX/signedbin` and `docs` are needed |
+
+1. `build.sh editor`, then `build.sh template_release`. More options of SCons can follow: `scu_build=yes scu_limit=8 -j8` is quick and fits into 16 GB of memory (about 8 minutes for the editor on a Ryzen AI 5 340).
+2. `libraries.sh` copies the libraries and their licenses next to the editor. They are never part of this repository.
+   If a change does not arrive in the program: SCons skips the linking when a changed file compiles to the same size, because LLVM archives only store the sizes here. Delete the `.exe` in `bin` and build again with `--cache-disable`.
+3. The C# part, in `Engine/godot`:
+
+       bin/godot.windows.editor.x86_64.llvm.mono.console.exe --headless --generate-mono-glue modules/mono/glue
+       python modules/mono/build_scripts/build_assemblies.py --godot-output-dir=./bin --godot-platform=windows
+
+**GitHub Actions** build every platform after each push, but first check the style of the changed files. That includes American spelling, also in this file.
 
 ## Where it is
 

@@ -46,12 +46,13 @@ FSR 3.1 and its frame generation exist on Linux. The goal is a native Linux vers
 
 **State on 1 January 2027:** FSR 3.1 upscaling and frame generation are built from AMD's source, and the engine loads them on Linux. Both run on a Lenovo Legion Go (first generation, SteamOS), without Proton.
 
-- `misc/upscalers/fidelityfx/build.sh linux|windows` makes the library in `Engine/cache/fsr`. It needs [DXC](https://github.com/microsoft/DirectXShaderCompiler/releases) in `Engine/sdk/dxc`, [Zig](https://ziglang.org/download/) in `Engine/sdk/zig`, and the folders `api`, `backend`, `upscalers` and `framegeneration` of the FidelityFX SDK.
-- `shaders.py` compiles the shaders. Those of the upscaler are identical to those in AMD's library for Windows, byte for byte. Those of frame generation were not compared.
-- **Frame generation:** AMD's swap chain is written for Windows. `linux/Windows.h` has the threads, events and time it needs, and `vulkan.py` writes the functions of Vulkan that it calls. The thread that shows the pictures sleeps while it waits, instead of keeping a processor core busy. The same source ran on Windows like AMD's library: 28 and 27 fps drawn, two pictures shown for each.
+- The library comes from our fork of AMD's SDK, [FidelityFX-SDK-Linux](https://github.com/CyanGrave/FidelityFX-SDK-Linux), branch `linux`. What was changed there, and how to build it, is in [its README](https://github.com/CyanGrave/FidelityFX-SDK-Linux/blob/linux/Kits/FidelityFX/linux/README.md).
+- `misc/upscalers/fsr_linux.sh` downloads the release that belongs to this engine into `Engine/sdk/fidelityfx_linux` and checks it. For a newer one, change the version and the checksum in that script.
+- The shaders of the upscaler are identical to those in AMD's library for Windows, byte for byte. Those of frame generation were not compared.
+- **Frame generation:** AMD's swap chain is written for Windows. The fork has the threads, events and time it needs. The thread that shows the pictures sleeps while it waits, instead of keeping a processor core busy. The same source ran on Windows like AMD's library: 28 and 27 fps drawn, two pictures shown for each.
 - It needs three more queues, and the one that shows pictures has to be able to do that for the window (`swap_chain_create`). Mesa has enough compute queues according to its source.
 - The same source as a library for Windows ran in Penguin Snowdown on a Radeon 840M as fast as AMD's (27.1 and 27.8 ms), and the picture looked as clean.
-- **Why FSR 3.1 was so slow there at first:** AMD's `findMemoryTypeIndex` takes the last fitting type of memory. Mesa up to 26.1 lists types without a cache for the graphics chip last and offers them to every program, so the images of FSR ended up there. `build.sh` changes that line now. With that, FSR 3.1 on the Legion Go went from 30 fps to one or two below FSR 2. On Windows it does no harm (43 and 37 fps with AMD's library, one short match each).
+- **Why FSR 3.1 was so slow there at first:** AMD's `findMemoryTypeIndex` takes the last fitting type of memory. Mesa up to 26.1 lists types without a cache for the graphics chip last and offers them to every program, so the images of FSR ended up there. The fork skips those. With that, FSR 3.1 on the Legion Go went from 30 fps to one or two below FSR 2. On Windows it does no harm (43 and 37 fps with AMD's library, one short match each).
 - The game looks for `libamd_fidelityfx_vk.so` next to the executable.
 - Tried by the user in Penguin Snowdown on the Legion Go: no faults. FSR 3.1 looks best, then FSR 2, then simple. Simple costs the least, then FSR 2, then FSR 3.1. At 50 % with the highest graphics it starts from 1280x800, like a Steam Deck. With TAA it averages 30 fps at 100 % and 60 fps with simple at 50 %, so the graphics chip is the limit. FSR 2 is in the middle, and FSR 3.1 one or two fps below it. With frame generation it is a steady 30 fps drawn and 60 shown, and it feels good to play.
 
@@ -78,7 +79,7 @@ The license of NVIDIA wants to be told before a commercial release. The Legion G
 2. Done: make `frame_technology_vulkan.*` independent of Windows.
 3. Done: call `FrameTechnology::frame_begin()` in `OS_LinuxBSD::run`, as `os_windows.cpp` does.
 4. Done: export Penguin Snowdown for Linux with this Godot (`tools/export.py --linux`). The template comes from GitHub Actions, `linux-template-mono`.
-5. Done: frame generation on the Legion Go. Next, move the changes to AMD's source into a fork of the FidelityFX SDK. DLSS and Reflex come last, because they need a computer with an NVIDIA card and Linux.
+5. Done: frame generation on the Legion Go. The changes to AMD's source are in a fork of the FidelityFX SDK. DLSS and Reflex come last, because they need a computer with an NVIDIA card and Linux.
 
 **GitHub Actions:** everything passes except macOS, which fails because the newest Vulkan SDK is installed but MoltenVK is not found. That is not caused by this fork.
 
@@ -86,8 +87,9 @@ The license of NVIDIA wants to be told before a commercial release. The Legion G
 
     misc/upscalers/build.sh editor|template_release|template_debug
     misc/upscalers/libraries.sh FOLDER
+    misc/upscalers/fsr_linux.sh
 
-Both are made for a folder, here called `Engine`, and belong into `Engine/scripts`. Nothing has to be installed:
+They are made for a folder, here called `Engine`, and belong into `Engine/scripts`. Nothing has to be installed:
 
 | In `Engine` | What |
 |---|---|

@@ -6,7 +6,7 @@ Godot 4.8 with NVIDIA Streamline and AMD FidelityFX built in, made for games wit
 - **Everything else is in the class `FrameTechnology`:** what is supported, frame generation, Reflex. See its class reference.
 - **C# games** keep the normal Godot .NET SDK. They call `ClassDB.ClassCallStatic("FrameTechnology", ...)` and also run in the normal Godot, without these features.
 - **HDR10** has its own document: [HDR.md](HDR.md).
-- Only Windows, Vulkan and Forward+. The editor itself does not load the libraries, games started from it do.
+- Windows, and FSR 3.1 upscaling on Linux too. Only Vulkan and Forward+. The editor itself does not load the libraries, games started from it do.
 
 ## Frame generation with several views
 
@@ -42,19 +42,15 @@ Details are in chapters 6.2 and 6.3 of `ProgrammingGuideDLSS_G.md` in the Stream
 
 ## Still open: Linux and SteamOS
 
-All of this only exists on Windows. The goal is a native Linux version, without Proton, for SteamOS and Linux in general. The work happens in the branch `linux-native`.
+Only FSR 3.1 upscaling exists on Linux. The goal is a native Linux version, without Proton, for SteamOS and Linux in general. The work happens in the branch `linux-native`.
 
-**State on 1 January 2027:** FSR 3.1 upscaling is built from AMD's source, and the engine can load it on Linux. It has not run on Linux yet.
+**State on 1 January 2027:** FSR 3.1 upscaling is built from AMD's source, and the engine loads it on Linux. It runs on a Lenovo Legion Go (first generation, SteamOS), without Proton.
 
 - `misc/upscalers/fidelityfx/build.sh linux|windows` makes the library in `Engine/cache/fsr`. It needs [DXC](https://github.com/microsoft/DirectXShaderCompiler/releases) in `Engine/sdk/dxc`, [Zig](https://ziglang.org/download/) in `Engine/sdk/zig`, and the folders `api`, `backend`, `upscalers` and `framegeneration` of the FidelityFX SDK.
 - `shaders.py` compiles the shaders. All of them are identical to those in AMD's library for Windows, byte for byte.
 - The same source as a library for Windows ran in Penguin Snowdown on a Radeon 840M as fast as AMD's (27.1 and 27.8 ms), and the picture looked as clean.
 - The game looks for `libamd_fidelityfx_vk.so` next to the executable.
-- The changed files of the engine pass the check of a Linux compiler, and the editor for Windows was built before the last small changes for Linux.
-
-**Next:** let GitHub Actions build the Linux template, export Penguin Snowdown with it and the library (`tools/export.py --linux` still takes the normal Godot), and run it on the Legion Go.
-
-**First find out if it is worth it:** Penguin Snowdown has FSR 2 in every Godot now. Compare 100 %, simple at 65 % and FSR 2 at 65 % on a Lenovo Legion Go (first generation, SteamOS). If the dips below 60 fps stay, the processor is the limit and a better upscaler does not help.
+- Tried by the user in Penguin Snowdown on the Legion Go: no faults. FSR 3.1 looks best, then FSR 2, then simple. Simple costs the least, then FSR 2, then FSR 3.1. At 50 % with the highest graphics it starts from 1280x800, like a Steam Deck. With TAA it averages 30 fps at 100 % and 60 fps with simple at 50 %, so the graphics chip is the limit. Those of FSR 2 and FSR 3.1 were not written down.
 
 **What is possible** (looked up in January 2027):
 
@@ -78,7 +74,7 @@ The license of NVIDIA wants to be told before a commercial release. The Legion G
 1. Done: build FSR 3.1 as a library for Linux.
 2. Done, except for frame generation: make `frame_technology_vulkan.*` independent of Windows. What is left needs `vkGetPhysicalDeviceWin32PresentationSupportKHR` and the swap chain of AMD.
 3. Done: call `FrameTechnology::frame_begin()` in `OS_LinuxBSD::run`, as `os_windows.cpp` does.
-4. Export Penguin Snowdown for Linux with this Godot instead of the normal one (`tools/export.py --linux`). GitHub Actions already build the Linux templates.
+4. Done: export Penguin Snowdown for Linux with this Godot (`tools/export.py --linux`). The template comes from GitHub Actions, `linux-template-mono`.
 5. Then frame generation. DLSS and Reflex come last, because they need a computer with an NVIDIA card and Linux.
 
 **GitHub Actions:** everything passes except macOS, which fails because the newest Vulkan SDK is installed but MoltenVK is not found. That is not caused by this fork.

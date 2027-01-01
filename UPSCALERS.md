@@ -42,7 +42,7 @@ Details are in chapters 6.2 and 6.3 of `ProgrammingGuideDLSS_G.md` in the Stream
 
 ## Linux and SteamOS
 
-FSR 3.1 and its frame generation run natively on Linux, without Proton. Still open are a test of HDR there, and DLSS and Reflex. New work happens in the branch `linux-native` and is merged into `upscalers-4.8`.
+FSR 3.1 and its frame generation run natively on Linux, without Proton. Still open are a test of HDR there, and DLSS and Reflex.
 
 **State on 1 January 2027:** FSR 3.1 upscaling and frame generation are built from AMD's source, and the engine loads them on Linux. Both run on a Lenovo Legion Go (first generation, SteamOS), without Proton.
 

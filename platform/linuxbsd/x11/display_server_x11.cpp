@@ -204,6 +204,7 @@ bool DisplayServerX11::has_feature(DisplayServerEnums::Feature p_feature) const 
 		case DisplayServerEnums::FEATURE_KEEP_SCREEN_ON:
 #endif
 		case DisplayServerEnums::FEATURE_CLIPBOARD_PRIMARY:
+		case DisplayServerEnums::FEATURE_HDR_OUTPUT:
 		case DisplayServerEnums::FEATURE_WINDOW_EMBEDDING:
 		case DisplayServerEnums::FEATURE_WINDOW_DRAG: {
 			return true;
@@ -5950,6 +5951,136 @@ DisplayServerEnums::VSyncMode DisplayServerX11::window_get_vsync_mode(DisplaySer
 	}
 #endif
 	return DisplayServerEnums::VSYNC_ENABLED;
+}
+
+// X11 itself has no HDR. But the compositor of SteamOS offers HDR10 to its windows, with a layer for Vulkan.
+
+void DisplayServerX11::_window_update_hdr_state(DisplayServerEnums::WindowID p_window) {
+#if defined(RD_ENABLED)
+	if (!rendering_context) {
+		return;
+	}
+	const WindowData &wd = windows[p_window];
+	const bool enabled = wd.hdr_requested && window_is_hdr_output_supported(p_window);
+	if (rendering_context->window_get_hdr_output_enabled(p_window) != enabled) {
+		rendering_context->window_set_hdr_output_enabled(p_window, enabled);
+	}
+	if (enabled) {
+		rendering_context->window_set_hdr_output_reference_luminance(p_window, wd.hdr_output_reference_luminance < 0.0f ? 203.0f : wd.hdr_output_reference_luminance);
+		rendering_context->window_set_hdr_output_max_luminance(p_window, wd.hdr_output_max_luminance < 0.0f ? 1000.0f : wd.hdr_output_max_luminance);
+		// Only for scRGB, where 1.0 is 80 nits. HDR10 is absolute.
+		rendering_context->window_set_hdr_output_linear_luminance_scale(p_window, 80.0f);
+	}
+	_send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED);
+#endif
+}
+
+bool DisplayServerX11::window_is_hdr_output_supported(DisplayServerEnums::WindowID p_window) const {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND_V(!windows.has(p_window), false);
+#if defined(RD_ENABLED)
+	return rendering_device && rendering_device->has_feature(RenderingDevice::Features::SUPPORTS_HDR_OUTPUT) && rendering_device->screen_get_hdr_output_supported(p_window);
+#else
+	return false;
+#endif
+}
+
+void DisplayServerX11::window_request_hdr_output(const bool p_enabled, DisplayServerEnums::WindowID p_window) {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND(!windows.has(p_window));
+	if (p_enabled && !window_is_hdr_output_supported(p_window)) {
+		WARN_PRINT("HDR output requested, but the renderer or the window does not support it.");
+		return;
+	}
+	if (windows[p_window].hdr_requested == p_enabled) {
+		return;
+	}
+	windows[p_window].hdr_requested = p_enabled;
+	_window_update_hdr_state(p_window);
+}
+
+bool DisplayServerX11::window_is_hdr_output_requested(DisplayServerEnums::WindowID p_window) const {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND_V(!windows.has(p_window), false);
+	return windows[p_window].hdr_requested;
+}
+
+bool DisplayServerX11::window_is_hdr_output_enabled(DisplayServerEnums::WindowID p_window) const {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND_V(!windows.has(p_window), false);
+#if defined(RD_ENABLED)
+	if (rendering_context) {
+		return rendering_context->window_get_hdr_output_enabled(p_window);
+	}
+#endif
+	return false;
+}
+
+void DisplayServerX11::window_set_hdr_output_reference_luminance(const float p_reference_luminance, DisplayServerEnums::WindowID p_window) {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND(!windows.has(p_window));
+	WindowData &wd = windows[p_window];
+	if (Math::is_equal_approx(wd.hdr_output_reference_luminance, p_reference_luminance)) {
+		return;
+	}
+	wd.hdr_output_reference_luminance = p_reference_luminance;
+	_window_update_hdr_state(p_window);
+}
+
+float DisplayServerX11::window_get_hdr_output_reference_luminance(DisplayServerEnums::WindowID p_window) const {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND_V(!windows.has(p_window), -1.0f);
+	return windows[p_window].hdr_output_reference_luminance;
+}
+
+float DisplayServerX11::window_get_hdr_output_current_reference_luminance(DisplayServerEnums::WindowID p_window) const {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND_V(!windows.has(p_window), 0.0f);
+#if defined(RD_ENABLED)
+	if (rendering_context) {
+		return rendering_context->window_get_hdr_output_reference_luminance(p_window);
+	}
+#endif
+	return 0.0f;
+}
+
+void DisplayServerX11::window_set_hdr_output_max_luminance(const float p_max_luminance, DisplayServerEnums::WindowID p_window) {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND(!windows.has(p_window));
+	WindowData &wd = windows[p_window];
+	if (Math::is_equal_approx(wd.hdr_output_max_luminance, p_max_luminance)) {
+		return;
+	}
+	wd.hdr_output_max_luminance = p_max_luminance;
+	_window_update_hdr_state(p_window);
+}
+
+float DisplayServerX11::window_get_hdr_output_max_luminance(DisplayServerEnums::WindowID p_window) const {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND_V(!windows.has(p_window), -1.0f);
+	return windows[p_window].hdr_output_max_luminance;
+}
+
+float DisplayServerX11::window_get_hdr_output_current_max_luminance(DisplayServerEnums::WindowID p_window) const {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND_V(!windows.has(p_window), 0.0f);
+#if defined(RD_ENABLED)
+	if (rendering_context) {
+		return rendering_context->window_get_hdr_output_max_luminance(p_window);
+	}
+#endif
+	return 0.0f;
+}
+
+float DisplayServerX11::window_get_output_max_linear_value(DisplayServerEnums::WindowID p_window) const {
+	_THREAD_SAFE_METHOD_
+	ERR_FAIL_COND_V(!windows.has(p_window), 1.0f);
+#if defined(RD_ENABLED)
+	if (rendering_context) {
+		return rendering_context->window_get_output_max_linear_value(p_window);
+	}
+#endif
+	return 1.0f;
 }
 
 void DisplayServerX11::window_start_drag(DisplayServerEnums::WindowID p_window) {

@@ -35,9 +35,9 @@ If a picture is suddenly blown out or stays dark after the brightness was change
 
 ## Still open: HDR on Linux
 
-**State on 1 January 2027:** with Wayland, games can set paper white and peak now. Written, but neither compiled nor tested. The rest is from the code of Godot 4.8 and the description of the Wayland protocol `color-management-v1`, in January 2027.
+**State on 1 January 2027:** games can set paper white and peak with Wayland, and X11 has HDR10 where the compositor offers it, as on SteamOS. Neither has run yet; the X11 part passes a Linux compiler, the Wayland part was not compiled. The rest is from the code of Godot 4.8 and the description of the Wayland protocol `color-management-v1`, in January 2027.
 
-**How Godot does it there:** only with Wayland, not with X11. The system dictates paper white and peak, and Godot takes both (`DisplayServerWayland::_window_update_hdr_state`). A game can set its own instead. What is announced to the system stays as it is, so a nit should stay a nit. Its output is linear sRGB, which has to fit to the HDR10 of this fork.
+**How the normal Godot does it there:** only with Wayland, not with X11. The system dictates paper white and peak, and Godot takes both (`DisplayServerWayland::_window_update_hdr_state`). A game can set its own instead. What is announced to the system stays as it is, so a nit should stay a nit. Its output is linear sRGB, which has to fit to the HDR10 of this fork.
 
 **Do nits depend on the brightness there too?** Not known. Blown out pictures as on Windows are less likely, because a game cannot send more than the system reports. The same comparison would be possible:
 
@@ -53,13 +53,13 @@ If a picture is suddenly blown out or stays dark after the brightness was change
 **Found while reading the code:** nits in the protocol are tied to the white that a program announces, and the system has to line that up with its own. So the problem of the laptops should not come up in the same way. HDR10 is only needed there together with frame generation, which does not exist on Linux yet.
 Fixed: `WaylandThread::window_set_color_profile` tested the wrong bit for `set_luminances`.
 
-**Godot starts with X11, not with Wayland**, unless the project setting `display/display_server/driver.linuxbsd` is `wayland`. So a game has no HDR on Linux by default.
+**Godot starts with X11, not with Wayland**, unless the project setting `display/display_server/driver.linuxbsd` is `wayland`. So the normal Godot has no HDR on Linux by default.
 
-**SteamOS in game mode:** its compositor gamescope has a Vulkan layer that offers HDR10 (`VK_COLOR_SPACE_HDR10_ST2084_EXT`) to windows of X11 when HDR is on, and by default it takes no Wayland programs. This fork has that format already, but `DisplayServerX11` has none of the functions for HDR. ([Overview of the layer](https://deepwiki.com/ValveSoftware/gamescope/4.1-vulkan-wsi-layer), not tried.)
+**SteamOS in game mode:** its compositor gamescope has a Vulkan layer that offers HDR10 (`VK_COLOR_SPACE_HDR10_ST2084_EXT`) to windows of X11 when HDR is on, and by default it takes no Wayland programs. This fork has that format already, and now `DisplayServerX11` uses it if it is offered. ([Overview of the layer](https://deepwiki.com/ValveSoftware/gamescope/4.1-vulkan-wsi-layer), not tried.)
 
 **Steps:**
 
-1. Let X11 use HDR10 if the surface offers it, for SteamOS.
+1. Try X11 in the game mode of SteamOS with an HDR monitor. X11 does not report the values of the screen, so without values of the game it is 203 and 1000 nits.
 2. Read the values on a device with an HDR screen, at two levels of brightness: `--verbose` prints a line `HDR screen: ...` with Wayland. Only then decide if anything has to be translated. The built-in screen of the first Legion Go probably has no HDR, so it takes another device or a monitor.
 3. Send HDR10 with Wayland too, once there is frame generation.
 

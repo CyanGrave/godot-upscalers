@@ -3443,18 +3443,18 @@ Error RenderingDeviceDriverVulkan::command_queue_execute_and_present(CommandQueu
 		} else {
 #endif
 
-		device_queue.submit_mutex.lock();
+			device_queue.submit_mutex.lock();
 #if defined(SWAPPY_FRAME_PACING_ENABLED)
-		if (swappy_frame_pacer_enable) {
-			err = SwappyVk_queuePresent(device_queue.queue, &present_info);
-		} else {
-			err = device_functions.QueuePresentKHR(device_queue.queue, &present_info);
-		}
+			if (swappy_frame_pacer_enable) {
+				err = SwappyVk_queuePresent(device_queue.queue, &present_info);
+			} else {
+				err = device_functions.QueuePresentKHR(device_queue.queue, &present_info);
+			}
 #else
 		err = device_functions.QueuePresentKHR(device_queue.queue, &present_info);
 #endif
 
-		device_queue.submit_mutex.unlock();
+			device_queue.submit_mutex.unlock();
 
 #ifdef FRAME_TECHNOLOGY_ENABLED
 		}

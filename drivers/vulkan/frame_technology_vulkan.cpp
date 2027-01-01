@@ -21,18 +21,17 @@
 GODOT_CLANG_WARNING_PUSH
 GODOT_CLANG_WARNING_IGNORE("-Weverything")
 GODOT_GCC_WARNING_PUSH_AND_IGNORE("-Wdeprecated-declarations") // sl_dlss.h initializes its own deprecated member.
+#include <thirdparty/fidelityfx/api/include/ffx_api.h>
+#include <thirdparty/fidelityfx/api/include/vk/ffx_api_vk.h>
+#include <thirdparty/fidelityfx/framegeneration/include/ffx_framegeneration.h>
+#include <thirdparty/fidelityfx/framegeneration/include/vk/ffx_api_framegeneration_vk.h>
+#include <thirdparty/fidelityfx/upscalers/include/ffx_upscale.h>
 #include <thirdparty/streamline/include/sl.h>
 #include <thirdparty/streamline/include/sl_consts.h>
 #include <thirdparty/streamline/include/sl_dlss.h>
 #include <thirdparty/streamline/include/sl_dlss_g.h>
 #include <thirdparty/streamline/include/sl_pcl.h>
 #include <thirdparty/streamline/include/sl_reflex.h>
-
-#include <thirdparty/fidelityfx/api/include/ffx_api.h>
-#include <thirdparty/fidelityfx/api/include/vk/ffx_api_vk.h>
-#include <thirdparty/fidelityfx/framegeneration/include/ffx_framegeneration.h>
-#include <thirdparty/fidelityfx/framegeneration/include/vk/ffx_api_framegeneration_vk.h>
-#include <thirdparty/fidelityfx/upscalers/include/ffx_upscale.h>
 GODOT_GCC_WARNING_POP
 GODOT_CLANG_WARNING_POP
 
@@ -277,8 +276,9 @@ void FrameTechnologyVulkan::_apply_low_latency() {
 	sl::ReflexOptions options;
 	if (low_latency == FrameTechnology::LOW_LATENCY_OFF && generation == FrameTechnology::FRAME_GENERATION_DLSS) {
 		options.mode = sl::ReflexMode::eLowLatency; // Frame generation needs it.
-	} else
+	} else {
 		options.mode = low_latency == FrameTechnology::LOW_LATENCY_BOOST ? sl::ReflexMode::eLowLatencyWithBoost : (low_latency == FrameTechnology::LOW_LATENCY_ON ? sl::ReflexMode::eLowLatency : sl::ReflexMode::eOff);
+	}
 	sl->reflex_set_options(options);
 }
 

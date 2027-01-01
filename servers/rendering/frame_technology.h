@@ -103,6 +103,15 @@ public:
 		RDD::TextureID merged_velocity;
 	};
 
+	// What the screen of the main window can show. Windows brightens HDR on built-in screens along with everything else,
+	// and its nits are worth more the brighter the screen is set.
+	struct HdrScreen {
+		float built_in_peak = 0.0f; // Real nits. 0 for other screens, or if it is not known.
+		float nit = 1.0f; // What the system calls one real nit at the moment.
+		float nit_at_full_brightness = 1.0f;
+		bool scaled = false; // The system was seen to do that.
+	};
+
 	class Backend {
 	public:
 		virtual ~Backend() {}
@@ -139,6 +148,9 @@ private:
 	FrameGeneration frame_generation = FRAME_GENERATION_OFF;
 	bool show_only_generated = false;
 	float hdr_black_luminance = 0.0f;
+	bool hdr_absolute_nits = false;
+	HdrScreen hdr_screen;
+	void (*hdr_changed)() = nullptr;
 	// With the same values as in SDR, HDR looks muted. These were tuned by eye in Penguin Snowdown.
 	float hdr_scene_brightness = 3.2f;
 	float hdr_scene_contrast = 1.2f;
@@ -214,10 +226,21 @@ public:
 	static void set_hdr_scene_saturation(float p_factor) { singleton->hdr_scene_saturation = CLAMP(p_factor, 0.0f, 2.0f); }
 	static float get_hdr_scene_saturation() { return singleton ? singleton->hdr_scene_saturation : 1.0f; }
 	static float get_hdr_black_luminance() { return singleton ? singleton->hdr_black_luminance : 0.0f; }
+	// Real nits at any brightness of the screen, instead of only at full brightness.
+	static void set_hdr_absolute_nits(bool p_enabled);
+	static bool get_hdr_absolute_nits() { return singleton && singleton->hdr_absolute_nits; }
+	static bool is_hdr_scaled_by_brightness() { return singleton && singleton->hdr_screen.scaled; }
+	static float get_hdr_built_in_peak() { return singleton ? singleton->hdr_screen.built_in_peak : 0.0f; }
 	// All pictures shown so far, generated ones included.
 	static uint64_t get_presented_frames();
 
+	// For the display server, which calls the first one and is told when the second one changes.
+	static void set_hdr_screen(const HdrScreen &p_screen);
+	static float get_hdr_nit_scale();
+	static void set_hdr_changed_callback(void (*p_callback)());
+
 	// For the renderer.
+	static float get_hdr_black_output() { return get_hdr_black_luminance() * get_hdr_nit_scale(); }
 	void view_drawn(RID p_viewport, RID p_render_target, const Size2i &p_window_size); // Its 3D is finished, 2D is still missing.
 	void frame_drawn(const Size2i &p_window_size); // Everything is finished, next is the screen.
 	void free_resources();

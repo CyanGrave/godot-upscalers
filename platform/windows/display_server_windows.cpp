@@ -54,6 +54,7 @@
 #include "scene/resources/texture.h"
 #include "servers/display/accessibility_server.h"
 #include "servers/rendering/dummy/rasterizer_dummy.h"
+#include "servers/rendering/frame_technology.h"
 
 #if defined(RD_ENABLED)
 #include "servers/rendering/renderer_rd/renderer_compositor_rd.h"
@@ -1782,6 +1783,75 @@ static bool _get_monitor_desc(HMONITOR p_monitor, IDXGIFactory2 *dxgi_factory, D
 
 // Store a list of displays that have failed to get their SDR white level so we don't spam the error log.
 static HashSet<Vector3i> displays_with_white_level_error;
+
+struct ScreenPanel {
+	bool built_in = false;
+	// What the screen says about itself (EDID), in nits. 0 if it does not.
+	float peak = 0.0f;
+	float full_frame = 0.0f;
+};
+
+static ScreenPanel _get_screen_panel(HMONITOR p_monitor) {
+	ScreenPanel panel;
+	MONITORINFOEXW info = {};
+	info.cbSize = sizeof(info);
+	uint32_t path_count = 0;
+	uint32_t mode_count = 0;
+	if (!p_monitor || !GetMonitorInfoW(p_monitor, &info) || GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &path_count, &mode_count) != ERROR_SUCCESS) {
+		return panel;
+	}
+	LocalVector<DISPLAYCONFIG_PATH_INFO> paths;
+	LocalVector<DISPLAYCONFIG_MODE_INFO> modes;
+	paths.resize(path_count);
+	modes.resize(mode_count);
+	if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &path_count, paths.ptr(), &mode_count, modes.ptr(), nullptr) != ERROR_SUCCESS) {
+		return panel;
+	}
+
+	for (uint32_t i = 0; i < path_count; i++) {
+		DISPLAYCONFIG_SOURCE_DEVICE_NAME source = {};
+		source.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
+		source.header.size = sizeof(source);
+		source.header.adapterId = paths[i].sourceInfo.adapterId;
+		source.header.id = paths[i].sourceInfo.id;
+		DISPLAYCONFIG_TARGET_DEVICE_NAME target = {};
+		target.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME;
+		target.header.size = sizeof(target);
+		target.header.adapterId = paths[i].targetInfo.adapterId;
+		target.header.id = paths[i].targetInfo.id;
+		if (DisplayConfigGetDeviceInfo(&source.header) != ERROR_SUCCESS || wcscmp(info.szDevice, source.viewGdiDeviceName) != 0 || DisplayConfigGetDeviceInfo(&target.header) != ERROR_SUCCESS) {
+			continue;
+		}
+
+		panel.built_in = target.outputTechnology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL || target.outputTechnology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED || target.outputTechnology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED || target.outputTechnology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_LVDS;
+
+		// \\?\DISPLAY#model#instance#{...}
+		const PackedStringArray parts = String::utf16((const char16_t *)target.monitorDevicePath).split("#");
+		if (parts.size() < 3) {
+			break;
+		}
+		const String key = vformat("SYSTEM\\CurrentControlSet\\Enum\\DISPLAY\\%s\\%s\\Device Parameters", parts[1], parts[2]);
+		uint8_t edid[1024];
+		DWORD size = sizeof(edid);
+		if (RegGetValueW(HKEY_LOCAL_MACHINE, (LPCWSTR)key.utf16().get_data(), L"EDID", RRF_RT_REG_BINARY, nullptr, edid, &size) != ERROR_SUCCESS) {
+			break;
+		}
+		for (uint32_t block = 128; block + 128 <= size; block += 128) {
+			if (edid[block] != 2) {
+				continue; // Not the kind of extension that has HDR.
+			}
+			const uint32_t end = block + MIN((uint32_t)edid[block + 2], 127u);
+			for (uint32_t at = block + 4; at < end; at += (edid[at] & 31) + 1) {
+				if ((edid[at] >> 5) == 7 && (edid[at] & 31) >= 5 && at + 5 < end && edid[at + 1] == 6 && edid[at + 4] > 0 && edid[at + 5] > 0) {
+					panel.peak = 50.0f * Math::pow(2.0f, edid[at + 4] / 32.0f);
+					panel.full_frame = 50.0f * Math::pow(2.0f, edid[at + 5] / 32.0f);
+				}
+			}
+		}
+		break;
+	}
+	return panel;
+}
 
 static float _get_sdr_white_level_for_hmonitor(HMONITOR p_monitor, const LocalVector<DISPLAYCONFIG_PATH_INFO> &p_paths) {
 	if (!p_monitor) {
@@ -3675,6 +3745,49 @@ void DisplayServerWindows::_winrt_adv_color_info_cb(DisplayServerEnums::WindowID
 	_update_hdr_output_for_window(p_id, wd, data);
 }
 
+void DisplayServerWindows::_update_hdr_nits(DisplayServerEnums::WindowID p_window, const ScreenHdrData &p_screen_data) {
+#ifdef RD_ENABLED
+	if (p_window != DisplayServerEnums::MAIN_WINDOW_ID || !p_screen_data.hdr_supported || p_screen_data.max_luminance <= 0.0f) {
+		return;
+	}
+	const ScreenPanel panel = _get_screen_panel(MonitorFromWindow(windows[p_window].hWnd, MONITOR_DEFAULTTONEAREST));
+	FrameTechnology::HdrScreen screen;
+	if (panel.built_in) {
+		screen.built_in_peak = p_screen_data.max_luminance;
+	}
+	if (panel.peak > 0.0f && panel.full_frame > 0.0f && p_screen_data.max_average_luminance > 0.0f) {
+		// Both have to differ alike. Otherwise it is something else than the brightness, such as a calibration.
+		const float nit = p_screen_data.max_luminance / panel.peak;
+		const float other = p_screen_data.max_average_luminance / panel.full_frame;
+		if (Math::abs(nit / other - 1.0f) < 0.05f) {
+			// At one brightness a nit happens to be a nit. So it counts if it was ever different on this screen.
+			const uint32_t id = hash_murmur3_one_float(panel.full_frame, hash_murmur3_one_float(panel.peak));
+			if (Math::abs(nit - 1.0f) > 0.02f) {
+				hdr_scaled_panels.insert(id);
+			}
+			if (hdr_scaled_panels.has(id)) {
+				screen.scaled = true;
+				screen.nit = nit;
+				// At full brightness, a white picture of the panel is the white of Windows.
+				screen.nit_at_full_brightness = 80.0f / panel.full_frame;
+			}
+			if (panel.built_in) {
+				screen.built_in_peak = panel.peak;
+			}
+		}
+	}
+	FrameTechnology::set_hdr_screen(screen);
+	print_verbose(vformat("HDR screen: %s, peak %.0f nits, for Windows %.0f. One nit is %.3f, sent as %.3f.", panel.built_in ? "built-in" : "separate", panel.peak, p_screen_data.max_luminance, screen.nit, FrameTechnology::get_hdr_nit_scale()));
+#endif // RD_ENABLED
+}
+
+void DisplayServerWindows::_hdr_nits_changed() {
+	DisplayServerWindows *ds = static_cast<DisplayServerWindows *>(DisplayServer::get_singleton());
+	if (ds && ds->windows.has(DisplayServerEnums::MAIN_WINDOW_ID)) {
+		ds->_winrt_adv_color_info_cb(DisplayServerEnums::MAIN_WINDOW_ID);
+	}
+}
+
 void DisplayServerWindows::_update_hdr_output_for_window(DisplayServerEnums::WindowID p_window, const WindowData &p_window_data, ScreenHdrData p_screen_data) {
 #ifdef RD_ENABLED
 	if (rendering_context) {
@@ -3688,13 +3801,16 @@ void DisplayServerWindows::_update_hdr_output_for_window(DisplayServerEnums::Win
 			hdr_state_changed = true;
 		}
 
+		_update_hdr_nits(p_window, p_screen_data);
+		const float nit = p_window == DisplayServerEnums::MAIN_WINDOW_ID ? FrameTechnology::get_hdr_nit_scale() : 1.0f;
+
 		// Values set by the project, or those of Windows if they are negative. If Windows does not know them, the previous ones stay.
-		const float reference = p_window_data.hdr_output_reference_luminance < 0.0f ? p_screen_data.sdr_white_level : p_window_data.hdr_output_reference_luminance;
+		const float reference = p_window_data.hdr_output_reference_luminance < 0.0f ? p_screen_data.sdr_white_level : p_window_data.hdr_output_reference_luminance * nit;
 		if (reference > 0.0f && !Math::is_equal_approx(rendering_context->window_get_hdr_output_reference_luminance(p_window), reference)) {
 			rendering_context->window_set_hdr_output_reference_luminance(p_window, reference);
 			hdr_state_changed = true;
 		}
-		const float max_luminance = p_window_data.hdr_output_max_luminance < 0.0f ? p_screen_data.max_luminance : p_window_data.hdr_output_max_luminance;
+		const float max_luminance = p_window_data.hdr_output_max_luminance < 0.0f ? p_screen_data.max_luminance : p_window_data.hdr_output_max_luminance * nit;
 		if (max_luminance > 0.0f && !Math::is_equal_approx(rendering_context->window_get_hdr_output_max_luminance(p_window), max_luminance)) {
 			rendering_context->window_set_hdr_output_max_luminance(p_window, max_luminance);
 			hdr_state_changed = true;
@@ -5278,7 +5394,7 @@ void DisplayServerWindows::window_set_hdr_output_reference_luminance(const float
 		// Otherwise, apply the requested luminance
 #if defined(RD_ENABLED)
 		if (rendering_context) {
-			rendering_context->window_set_hdr_output_reference_luminance(p_window, p_reference_luminance);
+			rendering_context->window_set_hdr_output_reference_luminance(p_window, p_window == DisplayServerEnums::MAIN_WINDOW_ID ? p_reference_luminance * FrameTechnology::get_hdr_nit_scale() : p_reference_luminance);
 			_send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED);
 		}
 #endif
@@ -5326,7 +5442,7 @@ void DisplayServerWindows::window_set_hdr_output_max_luminance(const float p_max
 		// Otherwise, apply the requested luminance
 #if defined(RD_ENABLED)
 		if (rendering_context) {
-			rendering_context->window_set_hdr_output_max_luminance(p_window, p_max_luminance);
+			rendering_context->window_set_hdr_output_max_luminance(p_window, p_window == DisplayServerEnums::MAIN_WINDOW_ID ? p_max_luminance * FrameTechnology::get_hdr_nit_scale() : p_max_luminance);
 			_send_window_event(wd, DisplayServerEnums::WINDOW_EVENT_OUTPUT_MAX_LINEAR_VALUE_CHANGED);
 		}
 #endif
@@ -8582,6 +8698,10 @@ DisplayServerWindows::DisplayServerWindows(const String &p_rendering_driver, Dis
 
 	_update_real_mouse_position(DisplayServerEnums::MAIN_WINDOW_ID);
 
+#ifdef RD_ENABLED
+	FrameTechnology::set_hdr_changed_callback(&DisplayServerWindows::_hdr_nits_changed);
+#endif
+
 	r_error = OK;
 
 	static_cast<OS_Windows *>(OS::get_singleton())->set_main_window(windows[DisplayServerEnums::MAIN_WINDOW_ID].hWnd);
@@ -8656,6 +8776,9 @@ void DisplayServerWindows::register_windows_driver() {
 }
 
 DisplayServerWindows::~DisplayServerWindows() {
+#ifdef RD_ENABLED
+	FrameTechnology::set_hdr_changed_callback(nullptr);
+#endif
 	LocalVector<List<FileDialogData *>::Element *> to_remove;
 	for (List<FileDialogData *>::Element *E = file_dialogs.front(); E; E = E->next()) {
 		FileDialogData *fd = E->get();

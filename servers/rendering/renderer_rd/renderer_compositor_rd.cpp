@@ -34,8 +34,8 @@
 #include "core/config/project_settings.h"
 #include "core/io/dir_access.h"
 #include "core/os/os.h"
-#include "servers/rendering/frame_technology.h"
 #include "servers/display/display_server.h"
+#include "servers/rendering/frame_technology.h"
 #include "servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h"
 #include "servers/rendering/renderer_rd/forward_mobile/render_forward_mobile.h"
 #include "servers/rendering/rendering_server_types.h"
@@ -114,7 +114,7 @@ void RendererCompositorRD::blit_render_targets_to_screen(DisplayServerEnums::Win
 		blit.push_constant.target_color_space = color_space;
 		blit.push_constant.reference_multiplier = reference_multiplier;
 		blit.push_constant.output_max_value = output_max_value;
-		blit.push_constant.black_luminance = FrameTechnology::get_hdr_black_luminance();
+		blit.push_constant.black_luminance = FrameTechnology::get_hdr_black_output();
 
 		RD::get_singleton()->draw_list_set_push_constant(draw_list, &blit.push_constant, sizeof(BlitPushConstant));
 		RD::get_singleton()->draw_list_draw(draw_list, true);
@@ -309,7 +309,7 @@ void RendererCompositorRD::set_boot_image_with_stretch(const Ref<Image> &p_image
 	blit.push_constant.target_color_space = color_space;
 	blit.push_constant.reference_multiplier = reference_multiplier;
 	blit.push_constant.output_max_value = output_max_value;
-	blit.push_constant.black_luminance = FrameTechnology::get_hdr_black_luminance();
+	blit.push_constant.black_luminance = FrameTechnology::get_hdr_black_output();
 
 	RD::get_singleton()->draw_list_set_push_constant(draw_list, &blit.push_constant, sizeof(BlitPushConstant));
 	RD::get_singleton()->draw_list_draw(draw_list, true);

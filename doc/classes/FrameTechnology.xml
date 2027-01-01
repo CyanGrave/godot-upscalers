@@ -29,10 +29,22 @@
 				Returns the kind of frame generation that was chosen.
 			</description>
 		</method>
+		<method name="get_hdr_absolute_nits" qualifiers="static">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the values for HDR10 are real nits at any brightness of the screen. See [method set_hdr_absolute_nits].
+			</description>
+		</method>
 		<method name="get_hdr_black_luminance" qualifiers="static">
 			<return type="float" />
 			<description>
 				Returns the brightness of black in HDR10, in nits.
+			</description>
+		</method>
+		<method name="get_hdr_built_in_peak" qualifiers="static">
+			<return type="float" />
+			<description>
+				Returns the peak of the screen that the main window is on in nits, if it is a built-in one and HDR is on. Otherwise returns [code]0.0[/code]. Useful for standard values, because many laptops cannot show 1000 nits.
 			</description>
 		</method>
 		<method name="get_hdr_scene_brightness" qualifiers="static">
@@ -71,6 +83,12 @@
 				Returns whether only generated frames are shown.
 			</description>
 		</method>
+		<method name="is_hdr_scaled_by_brightness" qualifiers="static">
+			<return type="bool" />
+			<description>
+				Returns [code]true[/code] if the nits of the operating system depend on the brightness of the screen that the main window is on. This is found out while HDR is on, by comparing them with what the screen says about itself.
+			</description>
+		</method>
 		<method name="is_supported" qualifiers="static">
 			<return type="bool" />
 			<param index="0" name="feature" type="int" enum="FrameTechnology.Feature" />
@@ -90,6 +108,13 @@
 			<param index="0" name="mode" type="int" enum="FrameTechnology.FrameGeneration" />
 			<description>
 				Shows a generated frame between two rendered ones. All viewports of [method set_views] have to use DLSS or the latest FSR. DLSS frame generation turns Reflex on, has no V-Sync, and pauses while the window is not focused.
+			</description>
+		</method>
+		<method name="set_hdr_absolute_nits" qualifiers="static">
+			<return type="void" />
+			<param index="0" name="enabled" type="bool" />
+			<description>
+				Windows brightens HDR on the built-in screen of a laptop along with everything else, and counts in units that depend on the brightness. Paper white, peak and black of the main window are translated into them. If [param enabled] is [code]false[/code], which is the default, they are real nits at full brightness, and the picture gets darker with the screen. Otherwise they are real nits at any brightness. Without effect on other screens, see [method is_hdr_scaled_by_brightness].
 			</description>
 		</method>
 		<method name="set_hdr_black_luminance" qualifiers="static">

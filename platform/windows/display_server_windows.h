@@ -571,9 +571,12 @@ class DisplayServerWindows : public DisplayServer {
 		float sdr_white_level = 0.0f;
 	};
 	AHashMap<int, ScreenHdrData> hdr_output_cache;
+	HashSet<uint32_t> hdr_scaled_panels; // Their nits depend on the brightness.
 
 	ScreenHdrData _get_screen_hdr_data(DisplayServerEnums::WindowID p_window, bool p_include_sdr_white_level) const;
 	void _update_hdr_output_for_window(DisplayServerEnums::WindowID p_window, const WindowData &p_window_data, ScreenHdrData p_screen_data);
+	void _update_hdr_nits(DisplayServerEnums::WindowID p_window, const ScreenHdrData &p_screen_data);
+	static void _hdr_nits_changed();
 	void _legacy_update_hdr_output_for_tracked_windows(bool p_include_sdr_white_level);
 
 	String _get_app_id() const;

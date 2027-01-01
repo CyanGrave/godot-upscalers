@@ -82,6 +82,10 @@ void FrameTechnology::_bind_methods() {
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_views", "viewports", "parts"), &FrameTechnology::set_views);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_hdr_black_luminance", "nits"), &FrameTechnology::set_hdr_black_luminance);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_hdr_black_luminance"), &FrameTechnology::get_hdr_black_luminance);
+	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_hdr_absolute_nits", "enabled"), &FrameTechnology::set_hdr_absolute_nits);
+	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_hdr_absolute_nits"), &FrameTechnology::get_hdr_absolute_nits);
+	ClassDB::bind_static_method("FrameTechnology", D_METHOD("is_hdr_scaled_by_brightness"), &FrameTechnology::is_hdr_scaled_by_brightness);
+	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_hdr_built_in_peak"), &FrameTechnology::get_hdr_built_in_peak);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_hdr_scene_brightness", "factor"), &FrameTechnology::set_hdr_scene_brightness);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("get_hdr_scene_brightness"), &FrameTechnology::get_hdr_scene_brightness);
 	ClassDB::bind_static_method("FrameTechnology", D_METHOD("set_hdr_scene_contrast", "exponent"), &FrameTechnology::set_hdr_scene_contrast);
@@ -112,6 +116,37 @@ void FrameTechnology::set_backend(Backend *p_backend) {
 		backend->set_dlss_preset(dlss_preset);
 		backend->set_low_latency(low_latency);
 		backend->set_frame_generation(frame_generation);
+	}
+}
+
+void FrameTechnology::set_hdr_absolute_nits(bool p_enabled) {
+	if (!singleton || singleton->hdr_absolute_nits == p_enabled) {
+		return;
+	}
+	singleton->hdr_absolute_nits = p_enabled;
+	if (singleton->hdr_changed) {
+		singleton->hdr_changed();
+	}
+}
+
+void FrameTechnology::set_hdr_screen(const HdrScreen &p_screen) {
+	if (singleton) {
+		singleton->hdr_screen = p_screen;
+	}
+}
+
+float FrameTechnology::get_hdr_nit_scale() {
+	if (!singleton) {
+		return 1.0f;
+	}
+	const HdrScreen &screen = singleton->hdr_screen;
+	// Never more than the screen can show.
+	return singleton->hdr_absolute_nits ? screen.nit : MIN(screen.nit, screen.nit_at_full_brightness);
+}
+
+void FrameTechnology::set_hdr_changed_callback(void (*p_callback)()) {
+	if (singleton) {
+		singleton->hdr_changed = p_callback;
 	}
 }
 
@@ -285,7 +320,7 @@ void FrameTechnology::view_drawn(RID p_viewport, RID p_render_target, const Size
 			{ view.rect.size.x, view.rect.size.y },
 			context->window_get_hdr_output_reference_luminance(DisplayServerEnums::MAIN_WINDOW_ID),
 			context->window_get_output_max_linear_value(DisplayServerEnums::MAIN_WINDOW_ID),
-			hdr_black_luminance,
+			get_hdr_black_output(),
 			RendererRD::TextureStorage::get_singleton()->render_target_is_using_hdr(p_render_target) ? 0u : 1u,
 		};
 		const RID shader = scene_encoder->shader.version_get_shader(scene_encoder->version, 0);

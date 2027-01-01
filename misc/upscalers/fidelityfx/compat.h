@@ -10,6 +10,7 @@
 
 // AMD forgot these.
 #include <cmath>
+#include <cstdio>
 #include <mutex>
 
 #ifdef _WIN32
@@ -19,7 +20,6 @@
 
 #else
 
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>

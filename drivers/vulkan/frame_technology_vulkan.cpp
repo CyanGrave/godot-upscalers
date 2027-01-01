@@ -558,9 +558,6 @@ void FrameTechnologyVulkan::_load_fidelityfx() {
 		info[FrameTechnology::FEATURE_FSR] = vformat("No version of FSR runs on this GPU (error %d).", result);
 	}
 
-#ifndef WINDOWS_ENABLED
-	info[FrameTechnology::FEATURE_FSR_FRAME_GENERATION] = "Only on Windows so far.";
-#else
 	count = std_size(ids);
 	versions.createDescType = FFX_API_CREATE_CONTEXT_DESC_TYPE_FRAMEGENERATION;
 	if (extra_queues.size() < 3) {
@@ -571,7 +568,6 @@ void FrameTechnologyVulkan::_load_fidelityfx() {
 	} else {
 		info[FrameTechnology::FEATURE_FSR_FRAME_GENERATION] = "Does not run on this GPU.";
 	}
-#endif // WINDOWS_ENABLED
 }
 
 void FrameTechnologyVulkan::_unload_fidelityfx() {
@@ -911,7 +907,6 @@ void FrameTechnologyVulkan::generate_nothing() {
 /********************/
 
 uint32_t FrameTechnologyVulkan::get_extra_queues(VkPhysicalDevice p_physical_device, uint32_t p_family) {
-#ifdef WINDOWS_ENABLED // Only frame generation needs them.
 	if (!extra_queues_chosen) {
 		extra_queues_chosen = true;
 		if (!FileAccess::exists(_library_path(FIDELITYFX_LIBRARY))) {
@@ -922,7 +917,9 @@ uint32_t FrameTechnologyVulkan::get_extra_queues(VkPhysicalDevice p_physical_dev
 		LocalVector<VkQueueFamilyProperties> families;
 		families.resize(count);
 		vkGetPhysicalDeviceQueueFamilyProperties(p_physical_device, &count, families.ptr());
+#ifdef WINDOWS_ENABLED
 		const PFN_vkGetPhysicalDeviceWin32PresentationSupportKHR can_present = (PFN_vkGetPhysicalDeviceWin32PresentationSupportKHR)vkGetInstanceProcAddr(volkGetLoadedInstance(), "vkGetPhysicalDeviceWin32PresentationSupportKHR");
+#endif
 
 		LocalVector<uint32_t> used;
 		for (uint32_t i = 0; i < count; i++) {
@@ -936,9 +933,11 @@ uint32_t FrameTechnologyVulkan::get_extra_queues(VkPhysicalDevice p_physical_dev
 					if (graphics != (with_graphics == 1) || used[i] >= families[i].queueCount || (families[i].queueFlags & p_flags) != p_flags) {
 						continue;
 					}
+#ifdef WINDOWS_ENABLED
 					if (p_present && (!can_present || !can_present(p_physical_device, i))) {
 						continue;
 					}
+#endif // On Linux it takes the window to find out, see swap_chain_create().
 					extra_queues.push_back({ i, used[i]++ });
 					return true;
 				}
@@ -949,7 +948,6 @@ uint32_t FrameTechnologyVulkan::get_extra_queues(VkPhysicalDevice p_physical_dev
 			extra_queues.clear();
 		}
 	}
-#endif
 	uint32_t result = 0;
 	for (const ExtraQueue &queue : extra_queues) {
 		result += queue.family == p_family ? 1 : 0;
@@ -1023,7 +1021,9 @@ bool FrameTechnologyVulkan::swap_chain_create(uint32_t p_queue_family, const VkS
 	create.imageAcquireQueue = queue_info(extra_queues[2]);
 
 	*r_swap_chain = VK_NULL_HANDLE;
-	ffxReturnCode_t result = ffx->create_context(&ffx->swap_chain_context, &create.header, nullptr);
+	VkBool32 can_present = VK_FALSE;
+	vkGetPhysicalDeviceSurfaceSupportKHR(physical_device, extra_queues[1].family, p_create_info.surface, &can_present);
+	ffxReturnCode_t result = can_present ? ffx->create_context(&ffx->swap_chain_context, &create.header, nullptr) : FFX_API_RETURN_ERROR;
 	if (result == FFX_API_RETURN_OK) {
 		ffx->functions = {};
 		ffx->functions.header.type = FFX_API_QUERY_DESC_TYPE_FGSWAPCHAIN_FUNCTIONS_VK;

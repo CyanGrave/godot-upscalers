@@ -44,9 +44,7 @@ class FrameTechnologyVulkan : public FrameTechnology::Backend {
 		uint32_t index = 0;
 	};
 	LocalVector<ExtraQueue> extra_queues; // Compute, present, acquire.
-#ifdef WINDOWS_ENABLED
 	bool extra_queues_chosen = false;
-#endif
 
 	bool supported[FrameTechnology::FEATURE_MAX] = {};
 	String info[FrameTechnology::FEATURE_MAX];

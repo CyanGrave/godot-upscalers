@@ -66,7 +66,7 @@ All of this only exists on Windows. The goal is a native Linux version, without 
 | DLSS | Yes. Streamline does not exist for Linux, but the DLSS SDK itself has Linux libraries, so a second backend would use it directly |
 | DLSS frame generation | Yes (`nvsdk_ngx_helpers_dlssg_vk.h`), but the engine has to show the frames at the right times itself |
 | Reflex | Probably with `VK_NV_low_latency2` |
-| HDR | Only with Wayland, see [HDR.md](HDR.md) |
+| HDR | Written for X11 on SteamOS and for Wayland, not tried yet, see [HDR.md](HDR.md) |
 
 **Sources:** [DLSS SDK](https://github.com/NVIDIA/DLSS) (`lib/Linux_x86_64`), [FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK), for FSR 4 `auz466/fsr4up-vk` and `DuIslingr/ffx-vk-linux` (upscaling only), and `Aurora-Viewer/sl-ngx`, which puts the DLSS SDK behind the interface of Streamline.
 The license of NVIDIA wants to be told before a commercial release. The Legion Go was not in the list of cards for FSR 4 that was found, so expect FSR 3.1 there.

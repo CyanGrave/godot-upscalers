@@ -52,7 +52,7 @@ Windows does not always tell the engine at once that the brightness was changed 
 | Brightness of a built-in screen | not used | should be in `/sys/class/backlight/`, Godot does not read it |
 | Notice of changes | `AdvancedColorInfoChanged` | `preferred_changed`, Godot listens to it |
 
-**Found while reading the code:** nits in the protocol are tied to the white that a program announces, and the system has to line that up with its own. So the problem of the laptops should not come up in the same way. HDR10 is only needed there together with frame generation, which does not exist on Linux yet.
+**Found while reading the code:** nits in the protocol are tied to the white that a program announces, and the system has to line that up with its own. So the problem of the laptops should not come up in the same way. HDR10 is only needed there together with frame generation. The two have not been tried together on Linux yet.
 Fixed: `WaylandThread::window_set_color_profile` tested the wrong bit for `set_luminances`.
 
 **Godot starts with X11, not with Wayland**, unless the project setting `display/display_server/driver.linuxbsd` is `wayland`. So the normal Godot has no HDR on Linux by default.

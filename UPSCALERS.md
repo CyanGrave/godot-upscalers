@@ -40,9 +40,9 @@ Details are in chapters 6.2 and 6.3 of `ProgrammingGuideDLSS_G.md` in the Stream
 4. **In the game:** offer 2x, 3x, 4x instead of on and off, and divide the frame rate limit by that number. Penguin Snowdown always halves it (`Settings.ApplySpeed`).
 5. **Check with several views:** more generated frames show mistakes for longer, and merged views have not been tried with it. `set_show_only_generated` helps to judge them.
 
-## Still open: Linux and SteamOS
+## Linux and SteamOS
 
-FSR 3.1 and its frame generation exist on Linux. The goal is a native Linux version, without Proton, for SteamOS and Linux in general. The work happens in the branch `linux-native`.
+FSR 3.1 and its frame generation run natively on Linux, without Proton. Still open are a test of HDR there, and DLSS and Reflex. New work happens in the branch `linux-native` and is merged into `upscalers-4.8`.
 
 **State on 1 January 2027:** FSR 3.1 upscaling and frame generation are built from AMD's source, and the engine loads them on Linux. Both run on a Lenovo Legion Go (first generation, SteamOS), without Proton.
 
@@ -52,8 +52,8 @@ FSR 3.1 and its frame generation exist on Linux. The goal is a native Linux vers
 - **Frame generation:** AMD's swap chain is written for Windows. The fork has the threads, events and time it needs. The thread that shows the pictures sleeps while it waits, instead of keeping a processor core busy. The same source ran on Windows like AMD's library: 28 and 27 fps drawn, two pictures shown for each.
 - It needs three more queues, and the one that shows pictures has to be able to do that for the window (`swap_chain_create`). Mesa has enough compute queues according to its source.
 - The same source as a library for Windows ran in Penguin Snowdown on a Radeon 840M as fast as AMD's (27.1 and 27.8 ms), and the picture looked as clean.
-- **Why FSR 3.1 was so slow there at first:** AMD's `findMemoryTypeIndex` takes the last fitting type of memory. Mesa up to 26.1 lists types without a cache for the graphics chip last and offers them to every program, so the images of FSR ended up there. The fork skips those. With that, FSR 3.1 on the Legion Go went from 30 fps to one or two below FSR 2. On Windows it does no harm (43 and 37 fps with AMD's library, one short match each).
-- The game looks for `libamd_fidelityfx_vk.so` next to the executable.
+- **Why FSR 3.1 was so slow there at first:** AMD's `findMemoryTypeIndex` takes the last fitting type of memory. Mesa up to 26.1 lists types without a cache for the graphics chip last and offers them to every program, so the images of FSR ended up there. The fork skips those. AMD has a [report about it](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/issues/211), and the branch `vulkan-memory-types` of the fork is the fix for a pull request. Once AMD has it, the fork does not need its own. With that, FSR 3.1 on the Legion Go went from 30 fps to one or two below FSR 2. On Windows it does no harm (43 and 37 fps with AMD's library, one short match each).
+- The game looks for `libamd_fidelityfx_vk.so` next to the executable. The license text of AMD has to come along, and like with every Godot game those of Godot (`LICENSE.txt`, `COPYRIGHT.txt`) and .NET.
 - Tried by the user in Penguin Snowdown on the Legion Go: no faults. FSR 3.1 looks best, then FSR 2, then simple. Simple costs the least, then FSR 2, then FSR 3.1. At 50 % with the highest graphics it starts from 1280x800, like a Steam Deck. With TAA it averages 30 fps at 100 % and 60 fps with simple at 50 %, so the graphics chip is the limit. FSR 2 is in the middle, and FSR 3.1 one or two fps below it. With frame generation it is a steady 30 fps drawn and 60 shown, and it feels good to play.
 
 **What is possible** (looked up in January 2027):
